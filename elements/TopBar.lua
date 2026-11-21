@@ -34,6 +34,11 @@ function TopBar:init()
 	local max = {icon = 'crop_square', command = maximized_command}
 	local min = {icon = 'minimize', command = function() mp.command('cycle window-minimized') end}
 	self.buttons = options.top_bar_controls == 'left' and {close, max, min} or {min, max, close}
+	-- Adwisp fork: hamburger menu button on the left, matching the demo mockup.
+	self.menu_button = {
+		icon = 'menu',
+		command = function() mp.command('script-binding uosc/menu-blurred') end,
+	}
 
 	self:register_observers()
 	self:decide_enabled()
@@ -230,6 +235,26 @@ function TopBar:render()
 	-- can still click on chapter button, so we can't use it for rendering.
 	local ax, ay, bx, by = self.ax, self.ay, self.bx, self.ay + self.size
 	local margin = math.floor((self.size - self.font_size) / 4)
+
+	-- Adwisp fork: draw menu button on the left and shift the title area.
+	if options.top_bar_controls ~= 'left' then
+		local rect = {ax = ax, ay = ay, bx = ax + self.size, by = by}
+		local is_hover = get_point_to_rectangle_proximity(cursor, rect) == 0
+		local opacity = is_hover and 1 or config.opacity.controls
+		local button_fg = is_hover and bg or fg
+		local button_bg = is_hover and fg or bg
+		cursor:zone('primary_down', rect, self.menu_button.command)
+		local bg_size = self.size - margin
+		ass:rect(ax + margin, ay + margin, ax + margin + bg_size, ay + margin + bg_size, {
+			color = button_bg, opacity = visibility * opacity, radius = state.radius,
+		})
+		ass:icon(ax + margin + bg_size / 2, ay + margin + bg_size / 2,
+			bg_size * 0.5, self.menu_button.icon, {
+				color = button_fg, border_color = button_bg, opacity = visibility,
+				border = options.text_border * state.scale,
+			})
+		ax = ax + self.size
+	end
 
 	-- Window controls
 	if options.top_bar_controls then
