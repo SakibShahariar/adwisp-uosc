@@ -1198,3 +1198,10 @@ end
 
 -- Initial commit
 Manager:disable('user', options.disable_elements)
+
+-- Adwisp fork debug: dump the current ASS overlay to the mpv log.
+mp.register_script_message('adwisp-dump-ass', function()
+	mp.msg.info('ADWISP ASS DUMP BEGIN')
+	mp.msg.info(osd.data)
+	mp.msg.info('ADWISP ASS DUMP END')
+end)
