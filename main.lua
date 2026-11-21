@@ -20,7 +20,7 @@ defaults = {
 	timeline_style = 'line',
 	timeline_line_width = 2,
 	timeline_size = 40,
-	progress = 'windowed',
+	progress = 'always',
 	progress_size = 2,
 	progress_line_width = 20,
 	timeline_persistency = '',
@@ -28,8 +28,9 @@ defaults = {
 	timeline_step = '5',
 	timeline_cache = true,
 
+	-- Adwisp fork: transport-first control row matching the demo mockup.
 	controls =
-	'menu,gap,<video,audio>subtitles,<has_many_audio>audio,<has_many_video>video,<has_many_edition>editions,<stream>stream-quality,gap,space,<video,audio>speed,space,shuffle,loop-playlist,loop-file,gap,prev,items,next,gap,fullscreen',
+	'menu,gap,<video,audio>subtitles,<has_many_audio>audio,gap,space,prev,play-pause,next,space,gap,fullscreen',
 	controls_size = 32,
 	controls_margin = 8,
 	controls_spacing = 2,
@@ -50,7 +51,7 @@ defaults = {
 	menu_padding = 4,
 	menu_type_to_search = true,
 
-	top_bar = 'no-border',
+	top_bar = 'always',
 	top_bar_size = 40,
 	top_bar_persistency = '',
 	top_bar_controls = 'right',
@@ -68,7 +69,7 @@ defaults = {
 	scale_fullscreen = 1.3,
 	font_scale = 1,
 	text_border = 1.2,
-	border_radius = 4,
+	border_radius = 8,
 	color = '',
 	opacity = '',
 	animation_duration = 100,
