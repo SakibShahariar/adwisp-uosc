@@ -1153,6 +1153,7 @@ local constructors = {
 	pause_indicator = require('elements/PauseIndicator'),
 	top_bar = require('elements/TopBar'),
 	media_info = require('elements/MediaInfo'),
+	adwisp_volume = require('elements/AdwispVolume'),
 	timeline = require('elements/Timeline'),
 	controls = options.controls and options.controls ~= 'never' and require('elements/Controls'),
 	volume = itable_index_of({'left', 'right'}, options.volume) and require('elements/Volume'),

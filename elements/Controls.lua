@@ -59,6 +59,7 @@ function Controls:init_options()
 		autoload = 'toggle:hdr_auto:autoload@uosc?' .. t('Autoload'),
 		fullscreen = 'cycle:crop_free:fullscreen:no/yes=fullscreen_exit!?' .. t('Fullscreen'),
 		settings = 'command:settings:script-binding uosc/menu?' .. t('Settings'),
+		adwisp_volume = 'command:volume_up:script-binding uosc/volume?Volume',
 	}
 
 	-- Parse out disposition/config pairs
