@@ -16,6 +16,7 @@ function Button:init(id, props)
 	self.tooltip = props.tooltip
 	self.badge = props.badge
 	self.foreground = props.foreground or fg
+	self.primary = props.primary == true
 	self.background = props.background or bg
 	self.is_clickable = true
 	---@type fun()|nil
@@ -47,8 +48,14 @@ function Button:render()
 
 	if is_hover and is_clickable and background_opacity < 0.3 then background_opacity = 0.3 end
 
-	-- Background
-	if background_opacity > 0 then
+	-- Background (primary buttons are filled accent circles, like the demo mockup)
+	if self.primary then
+		ass:rect(self.ax, self.ay, self.bx, self.by, {
+			color = fg,
+			radius = (self.by - self.ay) / 2,
+			opacity = visibility,
+		})
+	elseif background_opacity > 0 then
 		ass:rect(self.ax, self.ay, self.bx, self.by, {
 			color = (self.active or not is_hover) and background or foreground,
 			radius = state.radius,
@@ -86,8 +93,9 @@ function Button:render()
 
 	-- Icon
 	local x, y = round(self.ax + (self.bx - self.ax) / 2), round(self.ay + (self.by - self.ay) / 2)
+	local icon_color = self.primary and bgt or foreground
 	ass:icon(x, y, self.font_size, self.icon, {
-		color = foreground,
+		color = icon_color,
 		border = self.active and 0 or options.text_border * state.scale,
 		border_color = background,
 		opacity = visibility,

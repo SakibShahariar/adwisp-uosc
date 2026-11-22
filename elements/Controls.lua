@@ -37,6 +37,7 @@ function Controls:init_options()
 	-- Serialize control elements
 	local shorthands = {
 		['play-pause'] = 'cycle:pause:pause:no/yes=play_arrow?' .. t('Play/Pause'),
+		['play-primary'] = 'cycle:pause:pause:no/yes=play_arrow?' .. t('Play/Pause'),
 		menu = 'command:menu:script-binding uosc/menu-blurred?' .. t('Menu'),
 		subtitles = 'command:subtitles:script-binding uosc/subtitles#sub>0?' .. t('Subtitles'),
 		audio = 'command:graphic_eq:script-binding uosc/audio#audio>1?' .. t('Audio'),
@@ -168,14 +169,18 @@ function Controls:init_options()
 					states[#states + 1] = {value = value, icon = icon, active = active}
 				end
 
+				local primary = item.config == 'play-primary'
 				local element = CycleButton:new('control_' .. i, {
 					render_order = self.render_order,
 					prop = params[2],
 					anchor_id = 'controls',
 					states = states,
 					tooltip = tooltip,
+					primary = primary,
 				})
-				table_assign(control, {element = element, sizing = 'static', scale = 1, ratio = 1})
+				table_assign(control, {
+					element = element, sizing = 'static', scale = primary and 1.5 or 1, ratio = 1,
+				})
 				if badge then self:register_badge_updater(badge, element) end
 			end
 		elseif kind == 'button' then
