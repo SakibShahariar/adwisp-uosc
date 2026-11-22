@@ -46,9 +46,9 @@ defaults = {
 	speed_step = 0.1,
 	speed_step_is_factor = false,
 
-	menu_item_height = 36,
-	menu_min_width = 260,
-	menu_padding = 4,
+	menu_item_height = 40,
+	menu_min_width = 300,
+	menu_padding = 8,
 	menu_type_to_search = true,
 
 	top_bar = 'always',

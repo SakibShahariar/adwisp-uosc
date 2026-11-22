@@ -1393,10 +1393,12 @@ function Menu:render()
 		}
 		local blur_action_index = self.mouse_nav and menu.action_index ~= nil
 
-		-- Background
+		-- Background: use the curtain/surface role when configured so the menu
+		-- reads as an elevated card rather than a flat panel.
+		local surface = config.color.curtain or bg
 		ass:rect(menu_rect.ax, menu_rect.ay, menu_rect.bx, menu_rect.by, {
-			color = bg,
-			opacity = menu_opacity * config.opacity.menu,
+			color = surface,
+			opacity = menu_opacity * math.min(1, config.opacity.menu + 0.12),
 			radius = state.radius > 0 and state.radius + self.padding or 0,
 		})
 
@@ -1482,7 +1484,7 @@ function Menu:render()
 			end
 
 			-- Background
-			local highlight_opacity = 0 + (item.active and 0.8 or 0) + (is_selected and 0.15 or 0)
+			local highlight_opacity = 0 + (item.active and 0.8 or 0) + (is_selected and 0.32 or 0)
 			if highlight_opacity > 0 then
 				ass:rect(ax + self.padding, item_ay, bx - self.padding, item_by, {
 					radius = state.radius,
@@ -1763,14 +1765,27 @@ function Menu:render()
 					clip = '\\clip(' .. cursor_ax .. ',' .. rect.ay .. ',' .. cursor_bx .. ',' .. rect.by .. ')',
 				})
 			else
-				ass:txt(rect.cx, rect.cy, 5, menu.ass_safe_title, {
+				-- Adwisp fork: left-aligned title with a close button in the header.
+				local title_clip_bx = rect.bx - self.font_size * 1.8
+				ass:txt(rect.ax, rect.cy, 4, menu.ass_safe_title, {
 					size = self.font_size,
 					bold = true,
 					color = bgt,
 					wrap = 2,
 					opacity = menu_opacity,
-					clip = '\\clip(' .. rect.ax .. ',' .. rect.ay .. ',' .. rect.bx .. ',' .. rect.by .. ')',
+					clip = '\\clip(' .. rect.ax .. ',' .. rect.ay .. ',' .. title_clip_bx .. ',' .. rect.by .. ')',
 				})
+				if is_current then
+					local close_size = self.font_size * 1.2
+					local close_rect = {
+						ax = rect.bx - close_size, ay = rect.cy - close_size / 2,
+						bx = rect.bx, by = rect.cy + close_size / 2,
+					}
+					cursor:zone('primary_down', close_rect, function() self:close() end)
+					ass:icon(rect.bx - close_size / 2, rect.cy, close_size, 'close', {
+						color = bgt, opacity = menu_opacity,
+					})
+				end
 			end
 		end
 
