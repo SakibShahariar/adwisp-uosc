@@ -1767,7 +1767,8 @@ function Menu:render()
 			else
 				-- Adwisp fork: left-aligned title with a close button in the header.
 				local title_clip_bx = rect.bx - self.font_size * 1.8
-				ass:txt(rect.ax, rect.cy, 4, menu.ass_safe_title, {
+				local title_ax = rect.ax
+				ass:txt(title_ax, rect.cy, 4, menu.ass_safe_title, {
 					size = self.font_size,
 					bold = true,
 					color = bgt,
@@ -1775,6 +1776,18 @@ function Menu:render()
 					opacity = menu_opacity,
 					clip = '\\clip(' .. rect.ax .. ',' .. rect.ay .. ',' .. title_clip_bx .. ',' .. rect.by .. ')',
 				})
+				if is_current and menu.parent_menu then
+					local back_size = self.font_size * 1.2
+					local back_rect = {
+						ax = rect.ax, ay = rect.cy - back_size / 2,
+						bx = rect.ax + back_size, by = rect.cy + back_size / 2,
+					}
+					cursor:zone('primary_down', back_rect, function() self:back() end)
+					ass:icon(rect.ax + back_size / 2, rect.cy, back_size, 'arrow_back', {
+						color = bgt, opacity = menu_opacity,
+					})
+					title_clip_bx = title_clip_bx - back_size
+				end
 				if is_current then
 					local close_size = self.font_size * 1.2
 					local close_rect = {
@@ -1799,17 +1812,6 @@ function Menu:render()
 
 	-- Active menu
 	draw_menu(self.current, self.ax, 0)
-
-	-- Parent menus
-	local parent_menu = self.current.parent_menu
-	local parent_offset_x, parent_horizontal_index = self.ax, -1
-
-	while parent_menu do
-		parent_offset_x = parent_offset_x - parent_menu.width - self.gap
-		draw_menu(parent_menu, parent_offset_x, parent_horizontal_index)
-		parent_horizontal_index = parent_horizontal_index - 1
-		parent_menu = parent_menu.parent_menu
-	end
 
 	return ass
 end
