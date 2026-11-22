@@ -23,7 +23,7 @@ defaults = {
 	progress = 'always',
 	progress_size = 2,
 	progress_line_width = 20,
-	timeline_persistency = '',
+	timeline_persistency = 'video',
 	timeline_border = 1,
 	timeline_step = '5',
 	timeline_cache = true,
@@ -34,11 +34,11 @@ defaults = {
 	controls_size = 32,
 	controls_margin = 8,
 	controls_spacing = 2,
-	controls_persistency = '',
+	controls_persistency = 'video',
 
 	volume = 'right',
 	volume_size = 40,
-	volume_persistency = '',
+	volume_persistency = 'video',
 	volume_border = 1,
 	volume_step = 1,
 
@@ -53,7 +53,7 @@ defaults = {
 
 	top_bar = 'always',
 	top_bar_size = 40,
-	top_bar_persistency = '',
+	top_bar_persistency = 'video',
 	top_bar_controls = 'right',
 	top_bar_title = 'yes',
 	top_bar_alt_title = '',
