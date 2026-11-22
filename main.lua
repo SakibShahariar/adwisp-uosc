@@ -262,7 +262,8 @@ function update_config()
 	end
 
 	-- Adds `{element}_persistency` config properties with forced visibility states (e.g.: `{paused = true}`)
-	for _, name in ipairs({'timeline', 'controls', 'volume', 'top_bar', 'speed'}) do
+	for _, name in ipairs({'timeline', 'controls', 'volume', 'top_bar', 'speed',
+		'media_info', 'adwisp_volume'}) do
 		local option_name = name .. '_persistency'
 		local value, flags = options[option_name], {}
 		if type(value) == 'string' then

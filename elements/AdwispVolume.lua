@@ -20,7 +20,7 @@ function AdwispVolume:update_dimensions()
 	local scale = state.scale
 	self.icon_size = round(20 * scale)
 	self.track_width = round(90 * scale)
-	self.size = self.icon_size + round(8 * scale) + self.track_width
+	self.size = self.icon_size + round(8 * state.scale) + self.track_width
 	local controls = Elements.controls
 	local by = controls and controls.by or display.height - round(40 * scale)
 	self.by = by
@@ -51,9 +51,9 @@ function AdwispVolume:render()
 	})
 
 	-- Track
-	local track_ax = self.ax + self.icon_size + round(8 * scale)
+	local track_ax = self.ax + self.icon_size + round(8 * state.scale)
 	local track_bx = track_ax + self.track_width
-	local h = math.max(2, round(3 * scale))
+	local h = math.max(2, round(3 * state.scale))
 	ass:rect(track_ax, track_y - h / 2, track_bx, track_y + h / 2, {
 		color = fg, opacity = visibility * 0.3, radius = h / 2,
 	})
