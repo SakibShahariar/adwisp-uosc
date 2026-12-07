@@ -68,8 +68,8 @@ local function remember_current()
 	if not config.history_enabled then return end
 	local path = mp.get_property_native('path')
 	if type(path) ~= 'string' or path == '' then return end
-	local pos = tonumber(mp.get_property_native('time-pos')) or 0
-	local duration = tonumber(mp.get_property_native('duration')) or 0
+	local pos = tonumber((mp.get_property_native('time-pos'))) or 0
+	local duration = tonumber((mp.get_property_native('duration'))) or 0
 	if duration > 0 and pos > duration * 0.98 then pos = 0 end
 	local title = mp.get_property_native('media-title') or path:match('([^/\\]+)$') or path
 	local entries = {}
@@ -207,7 +207,7 @@ end
 
 --[[ IMAGE CONTROLS ]]
 local function change_zoom(delta)
-	local current = tonumber(mp.get_property_native('video-zoom')) or 0
+	local current = tonumber((mp.get_property_native('video-zoom'))) or 0
 	mp.set_property('video-zoom', math.max(-4, math.min(4, current + delta)))
 end
 
