@@ -170,6 +170,7 @@ local config_defaults = {
 		playlist_position = 0.8,
 		-- Adwisp interaction roles (override with opacity= in uosc.conf).
 		hover = 0.08,
+		pressed = 0.18,
 		selected = 0.16,
 		active = 0.22,
 		separator = 0.12,
