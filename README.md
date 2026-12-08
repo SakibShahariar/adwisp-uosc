@@ -87,7 +87,14 @@ uosc reads its script options from mpv's `script-opts/uosc.conf`. Create the dir
 - macOS: `~/Library/Application Support/mpv/script-opts/uosc.conf`
 - Windows: `%APPDATA%\mpv\script-opts\uosc.conf`
 
-The fork's default controls and dimensions are defined in `main.lua`. Colors are configurable through uosc's `color` option; the Adwisp source does not hard-code a Matugen palette. Use your own Matugen-generated `uosc.conf` values if you already have a template for uosc.
+The fork's default controls and dimensions are defined in `main.lua`. Colors are configurable through uosc's `color` option; the Adwisp source does not hard-code a GNOME or Matugen palette. Existing uosc colors remain valid, and Adwisp exposes optional semantic roles for a more coherent libadwaita-inspired appearance:
+
+- `surface`, `surface_variant` — elevated menu and control surfaces.
+- `hover`, `selected`, `accent`, `accent_text` — interaction and primary-action states.
+- `destructive`, `destructive_text` — destructive actions such as closing mpv.
+- `muted`, `separator` — secondary content and dividers.
+
+Set them in the same comma-separated `color=` option, for example `color=surface=202020,surface_variant=303030,hover=454545,selected=3a5068,accent=62a0ea,accent_text=ffffff`. These are examples only; use values from your own Matugen-generated palette. Interaction strengths can be adjusted with `opacity=hover=0.08,selected=0.16,active=0.22,separator=0.12`.
 
 Adwisp feature data is stored in mpv's configuration directory by default:
 
