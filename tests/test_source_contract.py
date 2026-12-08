@@ -139,7 +139,9 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertNotIn("max_chars = math.max(6", TOP_BAR)
 
     def test_primary_transport_is_centered_and_secondary_controls_are_right_aligned(self):
-        self.assertIn("center,prev,play-primary,next,space,volume", MAIN)
+        self.assertIn("center,prev,play-primary,next,space,volume,gap:1.0,loop-file,gap:0.35,loop-playlist,gap:1.0", MAIN)
+        self.assertIn("gap:1.0,<video>subtitles,gap:0.35,<has_many_audio>audio,gap:1.0,playlist", MAIN)
+        self.assertIn("gap:0.35,fullscreen,gap:0.35,settings", MAIN)
         self.assertIn("control.sizing = 'center'", CONTROLS)
         self.assertIn("current_x = round((self.ax + self.bx - center_group_width) / 2)", CONTROLS)
         self.assertIn("(self.bx - right_group_width) - current_x", CONTROLS)
