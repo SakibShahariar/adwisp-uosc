@@ -34,7 +34,7 @@ The project does not currently provide a wallpaper integration or a custom add-t
 
 ## Installation
 
-The repository is a source tree, not a ready-to-run mpv configuration directory. Install the entry point under mpv's script directory as `uosc.lua`, and keep its companion directories beside it because the script loads modules and the helper relative to its own directory.
+The repository is a source tree, not a ready-to-run mpv configuration directory. Install the entry point as a `uosc` directory under mpv's script directory (`uosc/main.lua`), with its companion directories inside that same `uosc/` directory, because the script loads modules (such as `lib/std`) and its helper relative to its own directory. Installing it as a single `uosc.lua` file directly in the scripts directory does not work: mpv only adds a directory script's folder to the Lua `package.path`, so the relative `require` calls would fail.
 
 ### Linux
 
@@ -42,10 +42,10 @@ Run these commands from the repository root:
 
 ```sh
 MPV_SCRIPTS="${XDG_CONFIG_HOME:-$HOME/.config}/mpv/scripts"
-mkdir -p "$MPV_SCRIPTS"
-cp main.lua "$MPV_SCRIPTS/uosc.lua"
+mkdir -p "$MPV_SCRIPTS/uosc"
+cp main.lua "$MPV_SCRIPTS/uosc/main.lua"
 cp adwisp_features.lua adwisp_panels.lua "$MPV_SCRIPTS/"
-cp -r elements lib bin intl char-conv "$MPV_SCRIPTS/"
+cp -r elements lib bin intl char-conv "$MPV_SCRIPTS/uosc/"
 ```
 
 ### macOS
@@ -62,10 +62,11 @@ Run from the repository root:
 
 ```powershell
 $mpvScripts = Join-Path $env:APPDATA "mpv\scripts"
-New-Item -ItemType Directory -Force -Path $mpvScripts | Out-Null
-Copy-Item .\main.lua (Join-Path $mpvScripts "uosc.lua") -Force
+$uoscDir = Join-Path $mpvScripts "uosc"
+New-Item -ItemType Directory -Force -Path $uoscDir | Out-Null
+Copy-Item .\main.lua (Join-Path $uoscDir "main.lua") -Force
 Copy-Item .\adwisp_features.lua, .\adwisp_panels.lua $mpvScripts -Force
-Copy-Item .\elements, .\lib, .\bin, .\intl, .\char-conv $mpvScripts -Recurse -Force
+Copy-Item .\elements, .\lib, .\bin, .\intl, .\char-conv $uoscDir -Recurse -Force
 ```
 
 Restart mpv after installation. The Adwisp feature and panel scripts are loaded automatically from the same mpv scripts directory.

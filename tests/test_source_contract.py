@@ -117,6 +117,13 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("script-opts/uosc.conf", README)
         self.assertIn("python3 -m unittest discover", README)
 
+    def test_documentation_uses_directory_install_layout(self):
+        # A flat uosc.lua breaks relative requires such as lib/std in mpv.
+        self.assertIn('"$MPV_SCRIPTS/uosc/main.lua"', README)
+        self.assertIn('"$MPV_SCRIPTS/uosc/"', README)
+        self.assertNotIn('"$MPV_SCRIPTS/uosc.lua"', README)
+        self.assertNotIn('"uosc.lua")', README)
+
 
 if __name__ == "__main__":
     unittest.main()
