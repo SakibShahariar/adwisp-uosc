@@ -74,6 +74,17 @@ function Button:render()
 			radius = (self.by - self.ay) / 2,
 			opacity = visibility,
 		})
+		-- Keep the primary accent fill, but add the same restrained hover and
+		-- pressed feedback as secondary buttons using the paired text role.
+		local primary_feedback = interactive_pressed and config.opacity.pressed
+			or (interactive_hover and config.opacity.hover or 0)
+		if primary_feedback > 0 then
+			ass:rect(self.ax, self.ay, self.bx, self.by, {
+				color = config.color.accent_text,
+				radius = (self.by - self.ay) / 2,
+				opacity = visibility * primary_feedback,
+			})
+		end
 	elseif background_opacity > 0 then
 		ass:rect(self.ax, self.ay, self.bx, self.by, {
 			color = background,
