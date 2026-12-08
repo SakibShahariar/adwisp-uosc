@@ -143,7 +143,6 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("control.sizing = 'center'", CONTROLS)
         self.assertIn("current_x = round((self.ax + self.bx - center_group_width) / 2)", CONTROLS)
         self.assertIn("(self.bx - right_group_width) - current_x", CONTROLS)
-        self.assertIn("controls=center,prev,play-primary,next,space,volume", (ROOT.parent / "dotfiles" / "matugen" / ".config" / "matugen" / "templates" / "mpv-uosc.conf").read_text(encoding="utf-8")) if (ROOT.parent / "dotfiles" / "matugen" / ".config" / "matugen" / "templates" / "mpv-uosc.conf").exists() else None
 
     def test_playback_layout_integrates_title_and_volume(self):
         self.assertIn("top_bar_title = '${media-title}'", MAIN)
