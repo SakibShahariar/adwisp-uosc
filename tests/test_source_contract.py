@@ -138,6 +138,15 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("local byte = truncated:byte(index)", TOP_BAR)
         self.assertNotIn("max_chars = math.max(6", TOP_BAR)
 
+    def test_playback_overlay_auto_hides_during_playback(self):
+        self.assertIn("timeline_persistency = 'paused'", MAIN)
+        self.assertIn("controls_persistency = 'paused'", MAIN)
+        self.assertIn("volume_persistency = 'paused'", MAIN)
+        self.assertIn("top_bar_persistency = 'paused'", MAIN)
+        self.assertIn("autohide = true", MAIN)
+        self.assertIn("cursor-autohide", README)
+        self.assertIn("autohide=no", README)
+
     def test_primary_transport_is_centered_and_secondary_controls_are_right_aligned(self):
         self.assertIn("volume,gap:0.55,loop-file,loop-playlist,center,prev,play-primary,next,space,gap:0.55", MAIN)
         self.assertIn("gap:0.55,<video>subtitles,<has_many_audio>audio,gap:0.55,playlist", MAIN)
