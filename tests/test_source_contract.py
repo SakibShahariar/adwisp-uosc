@@ -7,6 +7,12 @@ FEATURES = (ROOT / "adwisp_features.lua").read_text(encoding="utf-8")
 PANELS = (ROOT / "adwisp_panels.lua").read_text(encoding="utf-8")
 UPDATER = (ROOT / "elements" / "Updater.lua").read_text(encoding="utf-8")
 README = (ROOT / "README.md").read_text(encoding="utf-8")
+MAIN = (ROOT / "main.lua").read_text(encoding="utf-8")
+BUTTON = (ROOT / "elements" / "Button.lua").read_text(encoding="utf-8")
+MENU = (ROOT / "elements" / "Menu.lua").read_text(encoding="utf-8")
+TOP_BAR = (ROOT / "elements" / "TopBar.lua").read_text(encoding="utf-8")
+TIMELINE = (ROOT / "elements" / "Timeline.lua").read_text(encoding="utf-8")
+VOLUME = (ROOT / "elements" / "Volume.lua").read_text(encoding="utf-8")
 
 
 class AdwispSourceContracts(unittest.TestCase):
@@ -61,6 +67,30 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("adwisp-install-windows.ps1", UPDATER)
         self.assertNotIn("api.github.com/repos/tomasklaen/uosc/releases/latest", UPDATER)
         self.assertNotIn("raw.githubusercontent.com/tomasklaen/uosc", UPDATER)
+
+
+    def test_adwisp_semantic_theme_roles_are_configurable(self):
+        for role in ("surface", "surface_variant", "hover", "selected", "accent",
+                     "accent_text", "destructive", "destructive_text", "muted", "separator"):
+            self.assertIn("config.color." + role, MAIN)
+        for role in ("hover", "selected", "active", "separator"):
+            self.assertIn(role + " =", MAIN)
+        self.assertIn("config.color.surface = config.color.surface or config.color.curtain or bg", MAIN)
+        self.assertIn("config.color.accent = config.color.accent or fg", MAIN)
+        self.assertIn("semantic roles", README)
+
+    def test_adwisp_components_use_shared_interaction_roles(self):
+        self.assertIn("config.color.accent", BUTTON)
+        self.assertIn("config.opacity.hover", BUTTON)
+        self.assertIn("config.color.surface", MENU)
+        self.assertIn("config.color.selected", MENU)
+        self.assertIn("config.color.muted", MENU)
+        self.assertIn("config.color.destructive", TOP_BAR)
+        self.assertNotIn("2311e8", TOP_BAR)
+        self.assertIn("config.color.accent", TIMELINE)
+        self.assertIn("config.color.surface_variant", TIMELINE)
+        self.assertIn("config.color.accent", VOLUME)
+        self.assertIn("config.color.surface_variant", VOLUME)
 
     def test_documentation_covers_manual_install_and_checks(self):
         self.assertIn("Installation", README)
