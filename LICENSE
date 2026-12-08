@@ -1,0 +1,10 @@
+SPDX-License-Identifier: LGPL-2.1-only
+
+Adwisp uosc is distributed under the GNU Lesser General Public License,
+version 2.1 only (LGPL-2.1-only).
+
+The complete license text is available at:
+https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt
+
+This repository is a fork of tomasklaen/uosc. Preserve the upstream
+copyright and attribution notices when redistributing source or binaries.

@@ -1,0 +1,122 @@
+# Adwisp uosc
+
+Adwisp is a customized fork of [uosc](https://github.com/tomasklaen/uosc), the mpv on-screen controller. It keeps uosc's ASS-based overlay and menu system while adding an Adwisp-oriented transport row, persistent top bar, playback history, a local media library, and additional settings panels.
+
+The fork is currently based on **uosc 5.11.0**. The current Adwisp updater version identifier is **0.1.0**.
+
+## Features
+
+- Transport-first controls with previous, play/pause, and next.
+- Persistent top bar and progress line.
+- uosc menus for file, playback, audio, subtitle, and video actions.
+- Recent playback history with resume positions.
+- Local video/audio library with directory navigation, configurable roots, and favorites.
+- Adwisp preferences for history enablement and history size.
+- Still-image fit and zoom controls.
+- Playback settings for speed, A–B loop, repeat, hardware decoding, and deinterlacing.
+- Video controls for aspect ratio, zoom, scaling, brightness, contrast, and saturation.
+
+The project does not currently provide a wallpaper integration or a custom add-to-playlist dialog; those placeholder menu items have been removed rather than presented as working features.
+
+## Requirements
+
+- mpv with Lua scripting enabled.
+- A supported desktop platform for the included `ziggy` helper.
+- `curl` and `bash` are required by the Linux self-updater when a compatible Adwisp release is published.
+
+## Installation
+
+The repository is a source tree, not a ready-to-run mpv configuration directory. Install the entry point under mpv's script directory as `uosc.lua`, and keep its companion directories beside it because the script loads modules and the helper relative to its own directory.
+
+### Linux
+
+Run these commands from the repository root:
+
+```sh
+MPV_SCRIPTS="${XDG_CONFIG_HOME:-$HOME/.config}/mpv/scripts"
+mkdir -p "$MPV_SCRIPTS"
+cp main.lua "$MPV_SCRIPTS/uosc.lua"
+cp adwisp_features.lua adwisp_panels.lua "$MPV_SCRIPTS/"
+cp -r elements lib bin intl char-conv "$MPV_SCRIPTS/"
+```
+
+### macOS
+
+Use the same commands, but set the script directory to:
+
+```sh
+MPV_SCRIPTS="$HOME/Library/Application Support/mpv/scripts"
+```
+
+### Windows (PowerShell)
+
+Run from the repository root:
+
+```powershell
+$mpvScripts = Join-Path $env:APPDATA "mpv\scripts"
+New-Item -ItemType Directory -Force -Path $mpvScripts | Out-Null
+Copy-Item .\main.lua (Join-Path $mpvScripts "uosc.lua") -Force
+Copy-Item .\adwisp_features.lua, .\adwisp_panels.lua $mpvScripts -Force
+Copy-Item .\elements, .\lib, .\bin, .\intl, .\char-conv $mpvScripts -Recurse -Force
+```
+
+Restart mpv after installation. The Adwisp feature and panel scripts are loaded automatically from the same mpv scripts directory.
+
+## Key bindings
+
+The panel scripts register these defaults:
+
+| Binding | Action |
+|---|---|
+| `Ctrl+Alt+M` | Open Adwisp main menu |
+| `Right mouse button` | Open quick actions |
+| `Ctrl+Alt+F2` | Open video library |
+| `Ctrl+Alt+F3` | Open recent history |
+| `Ctrl+Alt+F4` | Open Adwisp preferences |
+| `Ctrl+Alt+F6` | Open playback settings |
+| `Ctrl+Alt+F7` | Open video settings |
+
+These can conflict with existing mpv bindings; change or remove them in the corresponding script if needed.
+
+## Configuration
+
+uosc reads its script options from mpv's `script-opts/uosc.conf`. Create the directory and file under your mpv configuration directory if you want to override defaults:
+
+- Linux: `~/.config/mpv/script-opts/uosc.conf`
+- macOS: `~/Library/Application Support/mpv/script-opts/uosc.conf`
+- Windows: `%APPDATA%\mpv\script-opts\uosc.conf`
+
+The fork's default controls and dimensions are defined in `main.lua`. Colors are configurable through uosc's `color` option; the Adwisp source does not hard-code a Matugen palette. Use your own Matugen-generated `uosc.conf` values if you already have a template for uosc.
+
+Adwisp feature data is stored in mpv's configuration directory by default:
+
+- `adwisp-recent.json` — recent files and resume positions.
+- `adwisp-library.json` — library roots and favorites.
+- `adwisp-preferences.json` — history preferences.
+
+The library menu can add the directory of the currently playing local file as a root and add the current file to favorites. While browsing a folder, its favorite action can add or remove that folder.
+
+## Updating
+
+The updater checks **this repository**, not upstream uosc. It will not run the upstream uosc installer over Adwisp. Automatic updates require a published Adwisp GitHub release containing the platform installer asset:
+
+- Linux/macOS: `adwisp-install-unix.sh`
+- Windows: `adwisp-install-windows.ps1`
+
+Until a compatible Adwisp release exists, the updater reports that no release is available. To update manually, download the latest source and repeat the installation steps above. Upstream uosc releases are not interchangeable with Adwisp releases.
+
+## Development
+
+Lua source targets mpv's Lua 5.1 runtime. Run the syntax checks and source-contract tests locally:
+
+```sh
+lua5.1 -v
+find . -type f -name '*.lua' -not -path './.git/*' -print0 | xargs -0 -r -n1 luac5.1 -p
+python3 -m unittest discover -s tests -v
+```
+
+GitHub Actions runs the same checks for pushes and pull requests to `master`.
+
+## Upstream and licensing
+
+Adwisp is a fork of [tomasklaen/uosc](https://github.com/tomasklaen/uosc). The fork's existing project notes identify the upstream code as LGPL-2.1; see [LICENSE](LICENSE) for the license identifier and canonical license text. Preserve upstream attribution when redistributing modified or unmodified portions.
