@@ -1395,7 +1395,7 @@ function Menu:render()
 
 		-- Background: use the curtain/surface role when configured so the menu
 		-- reads as an elevated card rather than a flat panel.
-		local surface = config.color.curtain or bg
+		local surface = config.color.surface
 		ass:rect(menu_rect.ax, menu_rect.ay, menu_rect.bx, menu_rect.by, {
 			color = surface,
 			opacity = menu_opacity * math.min(1, config.opacity.menu + 0.12),
@@ -1479,17 +1479,18 @@ function Menu:render()
 					separator_ay, separator_by = separator_ay - self.separator_size, separator_by - self.separator_size
 				end
 				ass:rect(ax + spacing, separator_ay, bx - spacing, separator_by, {
-					color = fg, opacity = menu_opacity * (item.separator and 0.13 or 0.04),
+					color = config.color.separator, opacity = menu_opacity * (item.separator and config.opacity.separator or config.opacity.separator * 0.35),
 				})
 			end
 
 			-- Background
-			local highlight_opacity = 0 + (item.active and 0.8 or 0) + (is_selected and 0.32 or 0)
+			local highlight_opacity = (item.active and config.opacity.active or 0)
+				+ (is_selected and config.opacity.selected or 0)
 			if highlight_opacity > 0 then
 				ass:rect(ax + self.padding, item_ay, bx - self.padding, item_by, {
 					radius = state.radius,
-					color = fg,
-					opacity = highlight_opacity * menu_opacity,
+					color = item.active and config.color.accent or config.color.selected,
+					opacity = math.min(highlight_opacity, 1) * menu_opacity,
 					clip = item_clip,
 				})
 			end
