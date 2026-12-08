@@ -231,6 +231,12 @@ function TopBar:render()
 	local visibility = self:get_visibility()
 	if visibility <= 0 then return end
 	local ass = assdraw.ass_new()
+	-- Adwisp headerbar surface: keep the top chrome visually distinct from video.
+	ass:rect(self.ax, self.ay, self.bx, self.ay + self.size, {
+		color = config.color.surface,
+		opacity = visibility * config.opacity.menu,
+		radius = state.radius,
+	})
 	-- `by` might be artificially extended so people with low proximity options
 	-- can still click on chapter button, so we can't use it for rendering.
 	local ax, ay, bx, by = self.ax, self.ay, self.bx, self.ay + self.size
