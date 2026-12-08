@@ -106,6 +106,16 @@ The updater checks **this repository**, not upstream uosc. It will not run the u
 
 Until a compatible Adwisp release exists, the updater reports that no release is available. To update manually, download the latest source and repeat the installation steps above. Upstream uosc releases are not interchangeable with Adwisp releases.
 
+## Troubleshooting
+
+- **The uosc overlay does not appear:** confirm that `main.lua` was installed as `uosc.lua`, and that `elements/`, `lib/`, `bin/`, `intl/`, and `char-conv/` are beside it in the same scripts directory.
+- **Adwisp menus are missing:** confirm that both `adwisp_features.lua` and `adwisp_panels.lua` are in mpv's `scripts/` directory and check mpv's log for Lua script errors.
+- **The updater reports no release:** no automatic update can be installed until this repository publishes a release with the required platform installer asset. Use the manual installation steps instead.
+- **A shortcut does nothing:** check for conflicting mpv key bindings. Settings uses `Ctrl+Alt+F4`; Adwisp preferences uses `Ctrl+Alt+F5`.
+- **The helper binary cannot run:** verify that the matching executable under `bin/` is present and executable. Set `MPV_UOSC_ZIGGY` if you keep it elsewhere.
+
+For diagnostic output, start mpv with `--msg-level=all=debug` and look for messages from `uosc` and `Adwisp`.
+
 ## Development
 
 Lua source targets mpv's Lua 5.1 runtime. Run the syntax checks and source-contract tests locally:
