@@ -122,7 +122,7 @@ local function show_video_settings()
 		if prop == 'video-unscaled' then
 			hint = ({
 				yes = 'Original size',
-				no = 'Fit to window',
+				no = 'Fit (no crop)',
 				['downscale-big'] = 'Downscale large only',
 			})[current] or hint
 		end
@@ -350,8 +350,8 @@ mp.register_script_message('adwisp-panel-action', function(json)
 	elseif value:match('^video:') then
 		local prop = value:sub(7)
 		if prop == 'video-unscaled' then
-			local choices = {'yes', 'no', 'downscale-big'}
-			local current = mp.get_property(prop) or 'yes'
+			local choices = {'no', 'yes', 'downscale-big'}
+			local current = mp.get_property(prop) or 'no'
 			local next_index = 1
 			for index, choice in ipairs(choices) do
 				if choice == current then next_index = index % #choices + 1 break end
