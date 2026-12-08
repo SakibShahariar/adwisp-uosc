@@ -37,6 +37,20 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertNotIn("value = 'view-menu'", PANELS)
         self.assertNotIn("value = 'help-menu'", PANELS)
 
+    def test_every_menu_action_has_a_handler_or_is_nonselectable(self):
+        handled = {
+            "open-file", "recent", "library", "properties", "show-info",
+            "pause", "stop", "next", "prev", "seek-fwd", "seek-back",
+            "seek-preview", "audio-menu", "audio-device-menu", "mute",
+            "subtitle-menu", "video-settings", "settings", "preferences",
+            "playback-settings", "speed", "ab-loop", "repeat", "hwdec",
+            "deinterlace", "remove-playlist", "file-location", "ignore", "noop",
+        }
+        for value in re.findall(r"value = '([^']+)'", PANELS):
+            if value.startswith(("video:", "video-adjust:")):
+                continue
+            self.assertIn(value, handled, f"Menu action has no handler: {value}")
+
     def test_updater_only_targets_adwisp_releases(self):
         self.assertIn("api.github.com/repos/SakibShahariar/adwisp-uosc/releases/latest", UPDATER)
         self.assertIn("adwisp-install-unix.sh", UPDATER)
