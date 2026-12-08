@@ -41,12 +41,13 @@ function Button:render()
 
 	local ass = assdraw.ass_new()
 	local is_clickable = self.is_clickable and self.on_click ~= nil
-	local is_hover = self.proximity_raw == 0 and is_clickable
+	local is_hover = self.proximity_raw == 0
+	local interactive_hover = is_hover and is_clickable
 	local foreground = self.active and fgt or self.foreground
 	local background = self.active and config.color.selected
-		or (is_hover and config.color.hover or self.background)
+		or (interactive_hover and config.color.hover or self.background)
 	local background_opacity = self.active and config.opacity.active
-		or (is_hover and config.opacity.hover or config.opacity.controls)
+		or (interactive_hover and config.opacity.hover or config.opacity.controls)
 
 	-- Primary actions use the configurable Adwisp accent role.
 	if self.primary then
