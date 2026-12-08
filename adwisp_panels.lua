@@ -120,20 +120,31 @@ local function show_video_settings()
 		return {title = title, hint = tostring(mp.get_property_native(prop) or 'default'),
 			icon = icon or 'tune', value = 'video:' .. prop}
 	end
+	local function adjustment(title, prop, icon, step)
+		local current = num(mp.get_property_native(prop), 0)
+		return {
+			title = title, hint = tostring(current), icon = icon,
+			items = {
+				{title = 'Increase', value = 'video-adjust:' .. prop .. ':' .. tostring(step)},
+				{title = 'Decrease', value = 'video-adjust:' .. prop .. ':' .. tostring(-step)},
+				{title = 'Reset', value = 'video-adjust:' .. prop .. ':reset'},
+			},
+		}
+	end
 	open({
 		type = 'adwisp-video-settings',
 		title = 'Video Settings',
-		footnote = 'Fine-tune your video output',
+		footnote = 'Select a setting to adjust it',
 		callback = callback(),
 		items = {
 			setting('Aspect ratio', 'video-aspect-override', 'aspect_ratio'),
-			setting('Video zoom', 'video-zoom', 'zoom_in'),
+			adjustment('Video zoom', 'video-zoom', 'zoom_in', 0.25),
 			setting('Scaling mode', 'scale', 'transform'),
 			setting('Deinterlace', 'deinterlace', 'deinterlace'),
 			{separator = true, selectable = false, value = 'ignore'},
-			setting('Brightness', 'brightness', 'brightness_7'),
-			setting('Contrast', 'contrast', 'contrast'),
-			setting('Saturation', 'saturation', 'palette'),
+			adjustment('Brightness', 'brightness', 'brightness_7', 5),
+			adjustment('Contrast', 'contrast', 'contrast', 5),
+			adjustment('Saturation', 'saturation', 'palette', 5),
 		},
 	})
 end
@@ -324,6 +335,70 @@ mp.register_script_message('adwisp-panel-action', function(json)
 		end
 	elseif value == 'wallpaper' then
 		notify('Set as wallpaper requires a desktop integration script')
+	elseif value:match('^video%-adjust:') then
+		local prop, amount = value:match('^video%-adjust:([^:]+):(.+)
+		local prop = value:sub(7)
+		if prop == 'video-aspect-override' then
+			local choices = {'no', '16:9', '4:3', '2.35:1'}
+			local current = mp.get_property(prop) or ''
+			local next_index = 1
+			for index, choice in ipairs(choices) do
+				if choice == current then next_index = index % #choices + 1 break end
+			end
+			mp.set_property(prop, choices[next_index])
+		elseif prop == 'video-zoom' then
+			local current = num(mp.get_property_native(prop), 0)
+			mp.set_property_number(prop, math.max(-4, math.min(4, current + 0.25)))
+		elseif prop == 'scale' then
+			local choices = {'bilinear', 'bicubic', 'spline36', 'lanczos'}
+			local current = mp.get_property(prop) or 'bilinear'
+			local next_index = 1
+			for index, choice in ipairs(choices) do
+				if choice == current then next_index = index % #choices + 1 break end
+			end
+			mp.set_property(prop, choices[next_index])
+		elseif prop == 'deinterlace' then
+			mp.set_property_native(prop, mp.get_property_native(prop) ~= true)
+		else
+			local current = num(mp.get_property_native(prop), 0)
+			mp.set_property_number(prop, math.max(-100, math.min(100, current + 5)))
+		end
+		show_video_settings()
+	elseif value:match('^uosc/') or value:match('^audio%-') or value:match('^subtitle%-') then
+		run_menu(value)
+	end
+end)
+
+mp.register_script_message('adwisp-main-menu', show_main_menu)
+mp.register_script_message('adwisp-quick-menu', show_quick_menu)
+mp.register_script_message('adwisp-playback-settings', show_playback_settings)
+mp.register_script_message('adwisp-video-settings', show_video_settings)
+mp.register_script_message('adwisp-settings', show_settings)
+mp.register_script_message('adwisp-seek-preview', show_seek_preview)
+mp.register_script_message('adwisp-notify', function(text) notify(text or '') end)
+
+mp.add_key_binding('CTRL+ALT+M', 'adwisp-main-menu', show_main_menu)
+mp.add_key_binding('MBTN_RIGHT', 'adwisp-quick-menu', show_quick_menu)
+mp.add_key_binding('CTRL+ALT+F4', 'adwisp-settings', show_settings)
+mp.add_key_binding('CTRL+ALT+F6', 'adwisp-playback-settings', show_playback_settings)
+mp.add_key_binding('CTRL+ALT+F7', 'adwisp-video-settings', show_video_settings)
+
+mp.register_event('file-loaded', function()
+	local title = mp.get_property_native('media-title')
+	if title then notify('Now playing: ' .. tostring(title)) end
+end)
+)
+		if prop and amount then
+			if amount == 'reset' then
+				mp.set_property_number(prop, 0)
+			else
+				local step = tonumber(amount)
+				local current = num(mp.get_property_native(prop), 0)
+				local limit = prop == 'video-zoom' and 4 or 100
+				if step then mp.set_property_number(prop, math.max(-limit, math.min(limit, current + step))) end
+			end
+		end
+		show_video_settings()
 	elseif value:match('^video:') then
 		local prop = value:sub(7)
 		if prop == 'video-aspect-override' then
