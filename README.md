@@ -124,7 +124,7 @@ Until a compatible Adwisp release exists, the updater reports that no release is
 
 ## Troubleshooting
 
-- **The uosc overlay does not appear:** confirm that `main.lua` was installed as `uosc.lua`, and that `elements/`, `lib/`, `bin/`, `intl/`, and `char-conv/` are beside it in the same scripts directory.
+- **The uosc overlay does not appear:** confirm that `main.lua` is installed at `scripts/uosc/main.lua`, and that `elements/`, `lib/`, `bin/`, `intl/`, and `char-conv/` are inside that same `uosc/` directory. Do not install it as a flat `scripts/uosc.lua` file.
 - **Adwisp menus are missing:** confirm that both `adwisp_features.lua` and `adwisp_panels.lua` are in mpv's `scripts/` directory and check mpv's log for Lua script errors.
 - **The updater reports no release:** no automatic update can be installed until this repository publishes a release with the required platform installer asset. Use the manual installation steps instead.
 - **A shortcut does nothing:** check for conflicting mpv key bindings. Settings uses `Ctrl+Alt+F4`; Adwisp preferences uses `Ctrl+Alt+F5`.
