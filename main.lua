@@ -30,7 +30,7 @@ defaults = {
 
 	-- Adwisp fork: centered transport group with secondary actions on the right.
 	controls =
-	'center,prev,play-primary,next,space,volume,gap,loop-file,gap,loop-playlist,gap,<video>subtitles,gap,<has_many_audio>audio,gap,playlist,gap,fullscreen,gap,settings',
+	'center,prev,play-primary,next,space,volume,gap:1.0,loop-file,gap:0.35,loop-playlist,gap:1.0,<video>subtitles,gap:0.35,<has_many_audio>audio,gap:1.0,playlist,gap:0.35,fullscreen,gap:0.35,settings',
 	controls_size = 28,
 	controls_margin = 6,
 	controls_spacing = 2,
