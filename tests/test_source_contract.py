@@ -7,6 +7,7 @@ FEATURES = (ROOT / "adwisp_features.lua").read_text(encoding="utf-8")
 PANELS = (ROOT / "adwisp_panels.lua").read_text(encoding="utf-8")
 UPDATER = (ROOT / "elements" / "Updater.lua").read_text(encoding="utf-8")
 README = (ROOT / "README.md").read_text(encoding="utf-8")
+LEGACY_README = (ROOT / "README.adwisp.md").read_text(encoding="utf-8")
 MAIN = (ROOT / "main.lua").read_text(encoding="utf-8")
 BUTTON = (ROOT / "elements" / "Button.lua").read_text(encoding="utf-8")
 MENU = (ROOT / "elements" / "Menu.lua").read_text(encoding="utf-8")
@@ -123,6 +124,12 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn('"$MPV_SCRIPTS/uosc/"', README)
         self.assertNotIn('"$MPV_SCRIPTS/uosc.lua"', README)
         self.assertNotIn('"uosc.lua")', README)
+        self.assertIn("scripts/uosc/main.lua", README)
+        self.assertIn("inside that same `uosc/` directory", README)
+        self.assertNotIn("installed as `uosc.lua`", README)
+        self.assertIn("scripts/uosc/main.lua", LEGACY_README)
+        self.assertIn("libadwaita", LEGACY_README)
+        self.assertNotIn("main.lua` as a flat `uosc.lua`", LEGACY_README)
 
 
 if __name__ == "__main__":
