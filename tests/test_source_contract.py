@@ -86,6 +86,18 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("config.color.accent = config.color.accent or fg", MAIN)
         self.assertIn("semantic roles", README)
 
+    def test_primary_transport_button_is_vertically_centered(self):
+        self.assertIn("local center_offset = (size - height) / 2", CONTROLS)
+        self.assertIn("round(self.by - size + center_offset)", CONTROLS)
+        self.assertIn("round(self.by + center_offset)", CONTROLS)
+
+    def test_buttons_have_persistent_pressed_feedback_until_release(self):
+        self.assertIn("self.pressed = false", BUTTON)
+        self.assertIn("cursor:on('primary_up', self._release_pressed)", BUTTON)
+        self.assertIn("self.pressed = true", BUTTON)
+        self.assertIn("config.opacity.pressed", BUTTON)
+        self.assertIn("pressed = 0.18", MAIN)
+
     def test_primary_button_icon_border_survives_hover(self):
         self.assertIn("border_color = self.primary and self.background or background", BUTTON)
 
