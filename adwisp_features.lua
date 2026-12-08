@@ -225,7 +225,7 @@ local function show_library_menu(path)
 			end
 		end
 		if #library.roots == 0 and #library.favorites == 0 then
-			entries[#entries + 1] = { title = 'No roots or favorites configured yet', value = 'noop', icon = 'info' }
+			entries[#entries + 1] = { title = 'No roots or favorites configured yet', selectable = false, value = 'ignore', icon = 'info' }
 		end
 	else
 		entries[#entries + 1] = { title = '..', hint = 'Parent folder', value = 'browse:' .. utils.join_path(path, '..'), icon = 'arrow_upward' }
@@ -255,7 +255,7 @@ local function show_library_menu(path)
 			msg.warn('Adwisp: could not read library directory ' .. path .. ': ' .. tostring(read_error or listing))
 			entries[#entries + 1] = { title = 'Unable to read folder', selectable = false, value = 'ignore', icon = 'warning' }
 		end
-		if #entries == 2 then entries[#entries + 1] = { title = 'No supported media or folders', value = 'noop', icon = 'info' } end
+		if #entries == 2 then entries[#entries + 1] = { title = 'No supported media or folders', selectable = false, value = 'ignore', icon = 'info' } end
 	end
 	open_uosc_menu({
 		type = 'adwisp-library', title = path ~= '' and path or 'Video library',

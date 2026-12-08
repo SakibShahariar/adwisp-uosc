@@ -183,7 +183,7 @@ local function show_seek_preview()
 		callback = callback(),
 		items = {
 			{title = 'Current position', hint = fmt(pos), icon = 'schedule', selectable = false, value = 'ignore'},
-			{title = 'Duration', hint = fmt(duration), icon = 'timer', value = 'noop'},
+			{title = 'Duration', hint = fmt(duration), icon = 'timer', selectable = false, value = 'ignore'},
 		},
 	})
 end
