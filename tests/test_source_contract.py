@@ -139,12 +139,17 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertNotIn("max_chars = math.max(6", TOP_BAR)
 
     def test_primary_transport_is_centered_and_secondary_controls_are_right_aligned(self):
-        self.assertIn("center,prev,play-primary,next,space,volume,gap:1.0,loop-file,gap:0.35,loop-playlist,gap:1.0", MAIN)
-        self.assertIn("gap:1.0,<video>subtitles,gap:0.35,<has_many_audio>audio,gap:1.0,playlist", MAIN)
-        self.assertIn("gap:0.35,fullscreen,gap:0.35,settings", MAIN)
+        self.assertIn("center,prev,play-primary,next,space,volume,gap:0.55,loop-file,loop-playlist,gap:0.55", MAIN)
+        self.assertIn("gap:0.55,<video>subtitles,<has_many_audio>audio,gap:0.55,playlist", MAIN)
+        self.assertIn("playlist,fullscreen,settings", MAIN)
         self.assertIn("control.sizing = 'center'", CONTROLS)
         self.assertIn("current_x = round((self.ax + self.bx - center_group_width) / 2)", CONTROLS)
         self.assertIn("(self.bx - right_group_width) - current_x", CONTROLS)
+        self.assertIn("local function measure_layout()", CONTROLS)
+        self.assertIn("local visible_elements = 0", CONTROLS)
+        self.assertIn("Hide secondary actions from the far right inward", CONTROLS)
+        self.assertIn("Dynamic controls (currently the volume slider) shrink before being hidden.", CONTROLS)
+        self.assertIn("preserve the primary play button", CONTROLS)
 
     def test_playback_layout_integrates_title_and_volume(self):
         self.assertIn("top_bar_title = '${media-title}'", MAIN)
