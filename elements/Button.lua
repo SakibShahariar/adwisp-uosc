@@ -41,23 +41,23 @@ function Button:render()
 
 	local ass = assdraw.ass_new()
 	local is_clickable = self.is_clickable and self.on_click ~= nil
-	local is_hover = self.proximity_raw == 0
-	local foreground = self.active and self.background or self.foreground
-	local background = self.active and self.foreground or self.background
-	local background_opacity = self.active and 1 or config.opacity.controls
+	local is_hover = self.proximity_raw == 0 and is_clickable
+	local foreground = self.active and fgt or self.foreground
+	local background = self.active and config.color.selected
+		or (is_hover and config.color.hover or self.background)
+	local background_opacity = self.active and config.opacity.active
+		or (is_hover and config.opacity.hover or config.opacity.controls)
 
-	if is_hover and is_clickable and background_opacity < 0.3 then background_opacity = 0.3 end
-
-	-- Background (primary buttons are filled accent circles, like the demo mockup)
+	-- Primary actions use the configurable Adwisp accent role.
 	if self.primary then
 		ass:rect(self.ax, self.ay, self.bx, self.by, {
-			color = fg,
+			color = config.color.accent,
 			radius = (self.by - self.ay) / 2,
 			opacity = visibility,
 		})
 	elseif background_opacity > 0 then
 		ass:rect(self.ax, self.ay, self.bx, self.by, {
-			color = (self.active or not is_hover) and background or foreground,
+			color = background,
 			radius = state.radius,
 			opacity = visibility * background_opacity,
 		})
