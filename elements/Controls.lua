@@ -3,6 +3,7 @@ local Button = require('elements/Button')
 local CycleButton = require('elements/CycleButton')
 local ManagedButton = require('elements/ManagedButton')
 local Speed = require('elements/Speed')
+local AdwispVolume = require('elements/AdwispVolume')
 
 -- sizing:
 --   static - shrink, have highest claim on available space, disappear when there's not enough of it
@@ -59,7 +60,6 @@ function Controls:init_options()
 		autoload = 'toggle:hdr_auto:autoload@uosc?' .. t('Autoload'),
 		fullscreen = 'cycle:crop_free:fullscreen:no/yes=fullscreen_exit!?' .. t('Fullscreen'),
 		settings = 'command:settings:script-binding uosc/menu?' .. t('Settings'),
-		adwisp_volume = 'command:volume_up:script-binding uosc/volume?Volume',
 	}
 
 	-- Parse out disposition/config pairs
@@ -198,6 +198,9 @@ function Controls:init_options()
 				})
 				table_assign(control, {element = element, sizing = 'static', scale = 1, ratio = 1})
 			end
+		elseif kind == 'volume' then
+			local element = AdwispVolume:new({anchor_id = 'controls', render_order = self.render_order})
+			table_assign(control, {element = element, sizing = 'dynamic', scale = 1, ratio = 3.2, ratio_min = 2.2})
 		elseif kind == 'speed' then
 			if not Elements.speed then
 				local element = Speed:new({anchor_id = 'controls', render_order = self.render_order})
