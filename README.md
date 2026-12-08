@@ -10,6 +10,8 @@ The fork is currently based on **uosc 5.11.0**. The current Adwisp updater versi
 
 ## Features
 
+- A configurable libadwaita-inspired visual system with semantic surface, accent, hover, selected, and destructive roles.
+- Consistent headerbar, menu, transport, volume, timeline, and secondary-overlay styling.
 - Transport-first controls with previous, play/pause, and next.
 - Persistent top bar and progress line.
 - uosc menus for file, playback, audio, subtitle, and video actions.
@@ -19,6 +21,8 @@ The fork is currently based on **uosc 5.11.0**. The current Adwisp updater versi
 - Still-image fit and zoom controls.
 - Playback settings for speed, A–B loop, repeat, hardware decoding, and deinterlacing.
 - Video controls for aspect ratio, zoom, scaling, brightness, contrast, and saturation.
+
+Pause and buffering overlays intentionally keep their video-dimming layer neutral; only the pause glyph and buffering spinner use the configurable accent color. This preserves readability over changing video frames while keeping status indicators visually connected to the rest of the interface.
 
 The project does not currently provide a wallpaper integration or a custom add-to-playlist dialog; those placeholder menu items have been removed rather than presented as working features.
 
