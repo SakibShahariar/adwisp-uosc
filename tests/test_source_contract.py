@@ -14,6 +14,10 @@ TOP_BAR = (ROOT / "elements" / "TopBar.lua").read_text(encoding="utf-8")
 TIMELINE = (ROOT / "elements" / "Timeline.lua").read_text(encoding="utf-8")
 VOLUME = (ROOT / "elements" / "Volume.lua").read_text(encoding="utf-8")
 ADWISP_VOLUME = (ROOT / "elements" / "AdwispVolume.lua").read_text(encoding="utf-8")
+SPEED = (ROOT / "elements" / "Speed.lua").read_text(encoding="utf-8")
+MEDIA_INFO = (ROOT / "elements" / "MediaInfo.lua").read_text(encoding="utf-8")
+PAUSE_INDICATOR = (ROOT / "elements" / "PauseIndicator.lua").read_text(encoding="utf-8")
+BUFFERING_INDICATOR = (ROOT / "elements" / "BufferingIndicator.lua").read_text(encoding="utf-8")
 
 
 class AdwispSourceContracts(unittest.TestCase):
@@ -95,6 +99,18 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("config.color.surface_variant", VOLUME)
         self.assertIn("config.color.accent", ADWISP_VOLUME)
         self.assertIn("config.color.surface_variant", ADWISP_VOLUME)
+
+
+    def test_secondary_overlays_use_adwisp_semantic_roles(self):
+        self.assertIn("config.color.surface", SPEED)
+        self.assertIn("config.color.accent", SPEED)
+        self.assertIn("config.color.surface", MEDIA_INFO)
+        self.assertIn("config.color.surface_variant", MEDIA_INFO)
+        self.assertIn("config.color.accent", MEDIA_INFO)
+        self.assertIn("config.color.accent", PAUSE_INDICATOR)
+        self.assertIn("config.color.accent", BUFFERING_INDICATOR)
+        self.assertIn("self.dragging", SPEED)
+        self.assertIn("self.fadeout", PAUSE_INDICATOR)
 
     def test_documentation_covers_manual_install_and_checks(self):
         self.assertIn("Installation", README)
