@@ -440,6 +440,30 @@ function Controls:update_dimensions()
 	end
 	-- As an extreme narrow-window fallback, preserve the primary play button
 	-- and hide previous/next before allowing any control to leave the window.
+	-- If the right group has already yielded its secondary actions, reclaim
+	-- the left group next. Keep the volume slider until its neighboring modes
+	-- have been hidden, then let it shrink/hide before sacrificing transport.
+	if metrics.min_content_width > available_width and center_index then
+		for i = center_index - 1, 1, -1 do
+			local control = self.layout[i]
+			if control.sizing == 'static' then
+				hide_control(control)
+				metrics = measure_layout()
+				if metrics.min_content_width <= available_width then break end
+			end
+		end
+		if metrics.min_content_width > available_width then
+			for i = center_index - 1, 1, -1 do
+				local control = self.layout[i]
+				if control.sizing == 'dynamic' then
+					hide_control(control)
+					metrics = measure_layout()
+					if metrics.min_content_width <= available_width then break end
+				end
+			end
+		end
+	end
+
 	if metrics.min_content_width > available_width and center_index then
 		for i = (center_space_index or #self.layout) - 1, center_index + 1, -1 do
 			local control = self.layout[i]
