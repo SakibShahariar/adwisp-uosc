@@ -555,7 +555,17 @@ function Controls:update_dimensions()
 			end
 
 			local bx = current_x + width
-			if element then element:set_coordinates(round(current_x), round(self.by - height), bx, self.by) end
+			if element then
+				-- Keep oversized primary transport buttons optically centered in
+				-- the control row instead of aligning their bottom edges.
+				local center_offset = (size - height) / 2
+				element:set_coordinates(
+					round(current_x),
+					round(self.by - size + center_offset),
+					bx,
+					round(self.by + center_offset)
+				)
+			end
 			current_x = element and bx + spacing or bx
 		end
 	end
