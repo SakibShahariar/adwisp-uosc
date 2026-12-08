@@ -294,16 +294,11 @@ mp.register_script_message('adwisp-panel-action', function(json)
 		mp.set_property('hwdec', modes[next_index])
 		show_playback_settings()
 	elseif value == 'deinterlace' then
-		local enabled = mp.get_property_native('deinterlace') == true
-		mp.set_property_native('deinterlace', not enabled)
+		mp.set_property_native('deinterlace', mp.get_property_native('deinterlace') ~= true)
 		show_playback_settings()
 	elseif value == 'remove-playlist' then
 		local count = num(mp.get_property_native('playlist-count'), 0)
-		if count > 0 then
-			mp.commandv('playlist-remove', 'current')
-		else
-			notify('playlist is empty')
-		end
+		if count > 0 then mp.commandv('playlist-remove', 'current') else notify('playlist is empty') end
 	elseif value == 'properties' then
 		local path = mp.get_property('path') or 'No file loaded'
 		local title = mp.get_property('media-title') or ''
@@ -316,7 +311,7 @@ mp.register_script_message('adwisp-panel-action', function(json)
 			'Title: ' .. title,
 			'Duration: ' .. string.format('%.0f seconds', duration),
 			'Resolution: ' .. dimensions,
-		}, '\\n')
+		}, '\n')
 		mp.commandv('show-text', details, 7000)
 	elseif value == 'show-info' then
 		mp.commandv('script-binding', 'stats/display-stats-toggle')
@@ -329,65 +324,13 @@ mp.register_script_message('adwisp-panel-action', function(json)
 		if path ~= '' then
 			local directory = utils.split_path(path)
 			local separator = package.config:sub(1, 1)
-			local opener = separator == '\\\\' and 'explorer' or 'xdg-open'
-			if separator ~= '\\\\' and mp.get_property_native('platform') == 'darwin' then opener = 'open' end
+			local opener = separator == '\\' and 'explorer' or 'xdg-open'
+			local ostype = os.getenv('OSTYPE') or ''
+			if separator ~= '\\' and ostype:match('darwin') then opener = 'open' end
 			mp.commandv('run', opener, directory)
 		end
-	elseif value == 'wallpaper' then
-		notify('Set as wallpaper requires a desktop integration script')
 	elseif value:match('^video%-adjust:') then
-		local prop, amount = value:match('^video%-adjust:([^:]+):(.+)
-		local prop = value:sub(7)
-		if prop == 'video-aspect-override' then
-			local choices = {'no', '16:9', '4:3', '2.35:1'}
-			local current = mp.get_property(prop) or ''
-			local next_index = 1
-			for index, choice in ipairs(choices) do
-				if choice == current then next_index = index % #choices + 1 break end
-			end
-			mp.set_property(prop, choices[next_index])
-		elseif prop == 'video-zoom' then
-			local current = num(mp.get_property_native(prop), 0)
-			mp.set_property_number(prop, math.max(-4, math.min(4, current + 0.25)))
-		elseif prop == 'scale' then
-			local choices = {'bilinear', 'bicubic', 'spline36', 'lanczos'}
-			local current = mp.get_property(prop) or 'bilinear'
-			local next_index = 1
-			for index, choice in ipairs(choices) do
-				if choice == current then next_index = index % #choices + 1 break end
-			end
-			mp.set_property(prop, choices[next_index])
-		elseif prop == 'deinterlace' then
-			mp.set_property_native(prop, mp.get_property_native(prop) ~= true)
-		else
-			local current = num(mp.get_property_native(prop), 0)
-			mp.set_property_number(prop, math.max(-100, math.min(100, current + 5)))
-		end
-		show_video_settings()
-	elseif value:match('^uosc/') or value:match('^audio%-') or value:match('^subtitle%-') then
-		run_menu(value)
-	end
-end)
-
-mp.register_script_message('adwisp-main-menu', show_main_menu)
-mp.register_script_message('adwisp-quick-menu', show_quick_menu)
-mp.register_script_message('adwisp-playback-settings', show_playback_settings)
-mp.register_script_message('adwisp-video-settings', show_video_settings)
-mp.register_script_message('adwisp-settings', show_settings)
-mp.register_script_message('adwisp-seek-preview', show_seek_preview)
-mp.register_script_message('adwisp-notify', function(text) notify(text or '') end)
-
-mp.add_key_binding('CTRL+ALT+M', 'adwisp-main-menu', show_main_menu)
-mp.add_key_binding('MBTN_RIGHT', 'adwisp-quick-menu', show_quick_menu)
-mp.add_key_binding('CTRL+ALT+F4', 'adwisp-settings', show_settings)
-mp.add_key_binding('CTRL+ALT+F6', 'adwisp-playback-settings', show_playback_settings)
-mp.add_key_binding('CTRL+ALT+F7', 'adwisp-video-settings', show_video_settings)
-
-mp.register_event('file-loaded', function()
-	local title = mp.get_property_native('media-title')
-	if title then notify('Now playing: ' .. tostring(title)) end
-end)
-)
+		local prop, amount = value:match('^video%-adjust:([^:]+):(.+)$')
 		if prop and amount then
 			if amount == 'reset' then
 				mp.set_property_number(prop, 0)
@@ -403,15 +346,12 @@ end)
 		local prop = value:sub(7)
 		if prop == 'video-aspect-override' then
 			local choices = {'no', '16:9', '4:3', '2.35:1'}
-			local current = mp.get_property(prop) or ''
+			local current = mp.get_property(prop) or 'no'
 			local next_index = 1
 			for index, choice in ipairs(choices) do
 				if choice == current then next_index = index % #choices + 1 break end
 			end
 			mp.set_property(prop, choices[next_index])
-		elseif prop == 'video-zoom' then
-			local current = num(mp.get_property_native(prop), 0)
-			mp.set_property_number(prop, math.max(-4, math.min(4, current + 0.25)))
 		elseif prop == 'scale' then
 			local choices = {'bilinear', 'bicubic', 'spline36', 'lanczos'}
 			local current = mp.get_property(prop) or 'bilinear'
@@ -422,9 +362,6 @@ end)
 			mp.set_property(prop, choices[next_index])
 		elseif prop == 'deinterlace' then
 			mp.set_property_native(prop, mp.get_property_native(prop) ~= true)
-		else
-			local current = num(mp.get_property_native(prop), 0)
-			mp.set_property_number(prop, math.max(-100, math.min(100, current + 5)))
 		end
 		show_video_settings()
 	elseif value:match('^uosc/') or value:match('^audio%-') or value:match('^subtitle%-') then
