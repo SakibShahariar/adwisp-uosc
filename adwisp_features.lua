@@ -25,8 +25,8 @@ local function save_json(path, data)
 		return false
 	end
 	local ok, result = pcall(function() return file:write(utils.format_json(data)) end)
-	local close_ok, close_error = pcall(function() return file:close() end)
-	if not ok or result == nil or not close_ok then
+	local close_ok, close_result, close_error = pcall(function() return file:close() end)
+	if not ok or result == nil or not close_ok or close_result == nil then
 		msg.error('Adwisp: failed to save ' .. path .. ': ' .. tostring(result or close_error))
 		return false
 	end
@@ -233,7 +233,7 @@ local function show_library_menu(path)
 			title = contains(library.favorites, path) and 'Remove folder from favorites' or 'Add folder to favorites',
 			value = 'favorite-toggle:' .. path, icon = 'star',
 		}
-		local ok, listing = pcall(utils.readdir, path)
+		local ok, listing, read_error = pcall(utils.readdir, path)
 		if ok and type(listing) == 'table' then
 			table.sort(listing, function(a, b)
 				local a_dir = entry_kind(utils.join_path(path, a)) == 'dir'
@@ -251,8 +251,9 @@ local function show_library_menu(path)
 					end
 				end
 			end
-		elseif not ok then
-			msg.warn('Adwisp: could not read library directory ' .. path .. ': ' .. tostring(listing))
+		else
+			msg.warn('Adwisp: could not read library directory ' .. path .. ': ' .. tostring(read_error or listing))
+			entries[#entries + 1] = { title = 'Unable to read folder', value = 'noop', icon = 'warning' }
 		end
 		if #entries == 2 then entries[#entries + 1] = { title = 'No supported media or folders', value = 'noop', icon = 'info' } end
 	end
