@@ -157,6 +157,10 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertNotIn("space,prev,play-pause,next,space,volume", MAIN)
         self.assertIn("cursor:zone('wheel_up', rect", ADWISP_VOLUME)
 
+    def test_uosc_can_reload_options_without_restart(self):
+        self.assertIn("mp.register_script_message('reload-options'", MAIN)
+        self.assertIn("opt.read_options(options, 'uosc', handle_options)", MAIN)
+
     def test_documentation_uses_directory_install_layout(self):
         # A flat uosc.lua breaks relative requires such as lib/std in mpv.
         self.assertIn('"$MPV_SCRIPTS/uosc/main.lua"', README)

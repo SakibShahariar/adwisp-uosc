@@ -105,6 +105,8 @@ The fork's default controls and dimensions are defined in `main.lua`. Videos ope
 
 Set them in the same comma-separated `color=` option, for example `color=surface=202020,surface_variant=303030,hover=454545,selected=3a5068,accent=62a0ea,accent_text=ffffff`. These are examples only; use values from your own Matugen-generated palette. Interaction strengths can be adjusted with `opacity=hover=0.08,selected=0.16,active=0.22,separator=0.12`.
 
+External tools that regenerate `uosc.conf` (such as a Matugen post-hook) can apply the new options to a running mpv without restarting it by sending the `reload-options` script message to uosc over mpv's IPC socket (see `input-ipc-server` in the mpv manual), which re-reads `script-opts/uosc.conf` and re-renders the UI.
+
 Adwisp feature data is stored in mpv's configuration directory by default:
 
 - `adwisp-recent.json` — recent files and resume positions.

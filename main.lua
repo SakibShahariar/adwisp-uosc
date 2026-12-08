@@ -1157,6 +1157,12 @@ mp.register_script_message('set', function(name, value)
 	external[name] = value
 	Elements:trigger('external_prop_' .. name, value)
 end)
+-- Re-read script-opts/uosc.conf on demand (e.g. after a Matugen palette
+-- regeneration) so option changes such as colors apply without restarting mpv.
+mp.register_script_message('reload-options', function()
+	opt.read_options(options, 'uosc', handle_options)
+	handle_options({})
+end)
 mp.register_script_message('toggle-elements', function(elements) Elements:toggle(comma_split(elements)) end)
 mp.register_script_message('set-min-visibility', function(visibility, elements)
 	local fraction = tonumber(visibility)
