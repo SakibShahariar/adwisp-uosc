@@ -1,0 +1,54 @@
+from pathlib import Path
+import re
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+FEATURES = (ROOT / "adwisp_features.lua").read_text(encoding="utf-8")
+PANELS = (ROOT / "adwisp_panels.lua").read_text(encoding="utf-8")
+UPDATER = (ROOT / "elements" / "Updater.lua").read_text(encoding="utf-8")
+README = (ROOT / "README.md").read_text(encoding="utf-8")
+
+
+class AdwispSourceContracts(unittest.TestCase):
+    def test_library_lists_directories_and_known_media_types(self):
+        self.assertIn("pcall(utils.readdir, path)", FEATURES)
+        self.assertNotIn("utils.readdir, path, 'files'", FEATURES)
+        for extension in ("mp4", "mkv", "webm", "mov", "m4v", "mp3", "flac", "ogg"):
+            self.assertRegex(FEATURES, rf"\\b{extension}\\s*=\\s*true")
+
+    def test_library_mutations_are_reachable(self):
+        for action in ("add-current-root", "favorite-current", "favorite-toggle:",
+                       "remove-root:", "remove-favorite:"):
+            self.assertIn(action, FEATURES)
+        self.assertIn("value:sub(17)", FEATURES)
+
+    def test_history_has_periodic_and_shutdown_persistence(self):
+        self.assertIn("mp.add_periodic_timer(15", FEATURES)
+        self.assertIn("mp.register_event('shutdown'", FEATURES)
+        self.assertIn("valid_nonnegative_number", FEATURES)
+
+    def test_menu_actions_are_not_left_as_placeholders(self):
+        for action in ("open-file", "remove-playlist", "properties", "show-info",
+                       "speed", "ab-loop", "repeat", "hwdec", "deinterlace"):
+            self.assertIn("value = '" + action + "'", PANELS)
+        self.assertIn("value == 'open-file'", PANELS)
+        self.assertNotIn("value = 'add-playlist'", PANELS)
+        self.assertNotIn("value = 'wallpaper'", PANELS)
+        self.assertNotIn("value = 'view-menu'", PANELS)
+        self.assertNotIn("value = 'help-menu'", PANELS)
+
+    def test_updater_only_targets_adwisp_releases(self):
+        self.assertIn("api.github.com/repos/SakibShahariar/adwisp-uosc/releases/latest", UPDATER)
+        self.assertIn("adwisp-install-unix.sh", UPDATER)
+        self.assertIn("adwisp-install-windows.ps1", UPDATER)
+        self.assertNotIn("api.github.com/repos/tomasklaen/uosc/releases/latest", UPDATER)
+        self.assertNotIn("raw.githubusercontent.com/tomasklaen/uosc", UPDATER)
+
+    def test_documentation_covers_manual_install_and_checks(self):
+        self.assertIn("Installation", README)
+        self.assertIn("script-opts/uosc.conf", README)
+        self.assertIn("python3 -m unittest discover", README)
+
+
+if __name__ == "__main__":
+    unittest.main()
