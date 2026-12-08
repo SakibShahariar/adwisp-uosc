@@ -117,7 +117,16 @@ end
 --[[ VIDEO SETTINGS ]]
 local function show_video_settings()
 	local function setting(title, prop, icon)
-		return {title = title, hint = tostring(mp.get_property_native(prop) or 'default'),
+		local current = mp.get_property_native(prop)
+		local hint = tostring(current or 'default')
+		if prop == 'video-unscaled' then
+			hint = ({
+				yes = 'Original size',
+				no = 'Fit to window',
+				['downscale-big'] = 'Downscale large only',
+			})[current] or hint
+		end
+		return {title = title, hint = hint,
 			icon = icon or 'tune', value = 'video:' .. prop}
 	end
 	local function adjustment(title, prop, icon, step)
@@ -137,9 +146,10 @@ local function show_video_settings()
 		footnote = 'Select a setting to adjust it',
 		callback = callback(),
 		items = {
+			setting('Video size', 'video-unscaled', 'fit_screen'),
 			setting('Aspect ratio', 'video-aspect-override', 'aspect_ratio'),
 			adjustment('Video zoom', 'video-zoom', 'zoom_in', 0.25),
-			setting('Scaling mode', 'scale', 'transform'),
+			setting('Scaler filter', 'scale', 'transform'),
 			setting('Deinterlace', 'deinterlace', 'deinterlace'),
 			{separator = true, selectable = false, value = 'ignore'},
 			adjustment('Brightness', 'brightness', 'brightness_7', 5),
@@ -339,7 +349,15 @@ mp.register_script_message('adwisp-panel-action', function(json)
 		show_video_settings()
 	elseif value:match('^video:') then
 		local prop = value:sub(7)
-		if prop == 'video-aspect-override' then
+		if prop == 'video-unscaled' then
+			local choices = {'yes', 'no', 'downscale-big'}
+			local current = mp.get_property(prop) or 'yes'
+			local next_index = 1
+			for index, choice in ipairs(choices) do
+				if choice == current then next_index = index % #choices + 1 break end
+			end
+			check_set(mp.set_property(prop, choices[next_index]), prop)
+		elseif prop == 'video-aspect-override' then
 			local choices = {'no', '16:9', '4:3', '2.35:1'}
 			local current = mp.get_property(prop) or 'no'
 			local next_index = 1
