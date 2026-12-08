@@ -56,14 +56,19 @@ function MediaInfo:render()
 	if visibility <= 0 then return end
 	local ass = assdraw.ass_new()
 
+	-- Raised media row surface.
+	ass:rect(self.ax, self.ay, self.bx, self.by, {
+		color = config.color.surface, radius = state.radius, opacity = visibility * config.opacity.menu,
+	})
+
 	-- Artwork placeholder (rounded square with a play glyph).
 	local thumb = self.thumb_size
 	local thumb_y = round(self.ay + (self.by - self.ay - thumb) / 2)
 	ass:rect(self.ax, thumb_y, self.ax + thumb, thumb_y + thumb, {
-		color = bg, radius = state.radius, opacity = visibility * 0.9,
+		color = config.color.surface_variant, radius = state.radius, opacity = visibility,
 	})
 	ass:icon(self.ax + thumb / 2, thumb_y + thumb / 2, thumb * 0.45, 'music_note', {
-		color = fg, opacity = visibility,
+		color = config.color.accent, opacity = visibility,
 	})
 
 	-- Title text, clipped to available width.
