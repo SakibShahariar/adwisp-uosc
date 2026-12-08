@@ -47,7 +47,7 @@ local function show_main_menu()
 					{separator = true, selectable = false, value = 'ignore'},
 					{title = 'Seek forward', hint = '→', icon = 'forward_10', value = 'seek-fwd'},
 					{title = 'Seek backward', hint = '←', icon = 'replay_10', value = 'seek-back'},
-					{title = 'Skip to…', hint = 'S', icon = 'schedule', value = 'skip-to'},
+					{title = 'Seek position info', icon = 'schedule', value = 'seek-preview'},
 				},
 			},
 			{
@@ -232,8 +232,6 @@ mp.register_script_message('adwisp-panel-action', function(json)
 		mp.commandv('add', 'time-pos', 5)
 	elseif value == 'seek-back' then
 		mp.commandv('add', 'time-pos', -5)
-	elseif value == 'skip-to' then
-		mp.commandv('script-binding', 'uosc/timeline')
 	elseif value == 'mute' then
 		mp.commandv('cycle', 'mute')
 	elseif value == 'recent' then
@@ -320,15 +318,7 @@ mp.register_script_message('adwisp-panel-action', function(json)
 	elseif value == 'open-file' then
 		run_menu('open-file')
 	elseif value == 'file-location' then
-		local path = mp.get_property_native('path') or ''
-		if path ~= '' then
-			local directory = utils.split_path(path)
-			local separator = package.config:sub(1, 1)
-			local opener = separator == '\\' and 'explorer' or 'xdg-open'
-			local ostype = os.getenv('OSTYPE') or ''
-			if separator ~= '\\' and ostype:match('darwin') then opener = 'open' end
-			mp.commandv('run', opener, directory)
-		end
+		mp.commandv('script-binding', 'uosc/show-in-directory')
 	elseif value:match('^video%-adjust:') then
 		local prop, amount = value:match('^video%-adjust:([^:]+):(.+)$')
 		if prop and amount then
