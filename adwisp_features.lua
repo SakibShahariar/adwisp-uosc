@@ -123,22 +123,38 @@ local function entry_kind(path)
 	return info and info.is_dir and 'dir' or 'file'
 end
 
+local media_extensions = {
+	mp4 = true, mkv = true, webm = true, mov = true, m4v = true,
+	avi = true, mpg = true, mpeg = true, m2v = true, ts = true,
+	wmv = true, flv = true, ogv = true, ['3gp'] = true, mts = true,
+	m2ts = true, mp3 = true, m4a = true, aac = true, flac = true,
+	ogg = true, opus = true, wav = true, wma = true, ape = true,
+}
+
+local function is_media_file(name)
+	local extension = name:match('%.([^%.]+)$')
+	return extension ~= nil and media_extensions[extension:lower()] == true
+end
+
 local function show_library_menu(path)
 	path = path or ''
 	local entries = {}
 	if path == '' then
 		for _, favorite in ipairs(library.favorites) do
 			if type(favorite) == 'string' then
+				local kind = entry_kind(favorite)
 				entries[#entries + 1] = {
-					title = favorite:match('([^/\\]+)$') or favorite,
-					hint = 'favorite', value = 'browse:' .. favorite, icon = 'star',
+					title = favorite:match('([^/\\\\]+)$') or favorite,
+					hint = 'favorite',
+					value = kind == 'dir' and ('browse:' .. favorite) or ('play:' .. favorite),
+					icon = 'star',
 				}
 			end
 		end
 		for _, root in ipairs(library.roots) do
 			if type(root) == 'string' then
 				entries[#entries + 1] = {
-					title = root:match('([^/\\]+)$') or root,
+					title = root:match('([^/\\\\]+)$') or root,
 					hint = 'root', value = 'browse:' .. root, icon = 'folder',
 				}
 			end
@@ -146,30 +162,42 @@ local function show_library_menu(path)
 		if #entries == 0 then
 			entries[1] = {
 				title = 'No roots configured',
-				hint = 'adwisp-library-root-add',
+				hint = 'Add a root from the currently playing file',
 				value = 'noop', icon = 'info',
 			}
 		end
 	else
-		local ok, listing = pcall(utils.readdir, path, 'files')
+		entries[#entries + 1] = {
+			title = '..', hint = 'Parent folder',
+			value = 'browse:' .. utils.join_path(path, '..'), icon = 'arrow_upward',
+		}
+		local ok, listing = pcall(utils.readdir, path)
 		if ok and type(listing) == 'table' then
+			table.sort(listing, function(a, b)
+				local a_dir = entry_kind(utils.join_path(path, a)) == 'dir'
+				local b_dir = entry_kind(utils.join_path(path, b)) == 'dir'
+				if a_dir ~= b_dir then return a_dir end
+				return a:lower() < b:lower()
+			end)
 			for _, name in ipairs(listing) do
-				if not name:match('^%.') then
+				if type(name) == 'string' and not name:match('^%.') then
 					local full = utils.join_path(path, name)
 					if entry_kind(full) == 'dir' then
 						entries[#entries + 1] = {
 							title = name, value = 'browse:' .. full, icon = 'folder',
 						}
-					elseif name:match('%.%a%a%a%d?$') then
+					elseif is_media_file(name) then
 						entries[#entries + 1] = {
 							title = name, value = 'play:' .. full, icon = 'movie',
 						}
 					end
 				end
 			end
+		elseif not ok then
+			msg.warn('Adwisp: could not read library directory ' .. path .. ': ' .. tostring(listing))
 		end
-		if #entries == 0 then
-			entries[1] = { title = 'Empty folder', value = 'noop', icon = 'info' }
+		if #entries == 1 then
+			entries[#entries + 1] = { title = 'No supported media or folders', value = 'noop', icon = 'info' }
 		end
 	end
 	open_uosc_menu({
