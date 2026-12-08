@@ -311,9 +311,17 @@ mp.register_script_message('adwisp-panel-action', function(json)
 		mp.commandv('script-binding', 'stats/display-stats-toggle')
 	elseif value == 'preferences' then
 		mp.commandv('script-message', 'adwisp-preferences')
+	elseif value == 'open-file' then
+		run_menu('open-file')
 	elseif value == 'file-location' then
 		local path = mp.get_property_native('path') or ''
-		if path ~= '' then mp.commandv('run', 'xdg-open', utils.split_path(path)) end
+		if path ~= '' then
+			local directory = utils.split_path(path)
+			local separator = package.config:sub(1, 1)
+			local opener = separator == '\\\\' and 'explorer' or 'xdg-open'
+			if separator ~= '\\\\' and mp.get_property_native('platform') == 'darwin' then opener = 'open' end
+			mp.commandv('run', opener, directory)
+		end
 	elseif value == 'wallpaper' then
 		notify('Set as wallpaper requires a desktop integration script')
 	elseif value:match('^video:') then
