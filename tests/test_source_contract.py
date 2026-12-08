@@ -98,6 +98,10 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("config.opacity.pressed", BUTTON)
         self.assertIn("pressed = 0.18", MAIN)
 
+    def test_noncurrent_menu_surface_stays_readable(self):
+        self.assertIn("submenu = 0.6", MAIN)
+        self.assertIn("math.max(menu_opacity, 0.85)", MENU)
+
     def test_button_registers_pressed_release_after_element_init(self):
         # Element.init initializes _disposers; registering earlier crashes on nil.
         self.assertLess(

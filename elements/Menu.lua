@@ -1398,7 +1398,9 @@ function Menu:render()
 		local surface = config.color.surface
 		ass:rect(menu_rect.ax, menu_rect.ay, menu_rect.bx, menu_rect.by, {
 			color = surface,
-			opacity = menu_opacity * math.min(1, config.opacity.menu + 0.12),
+			-- Keep the card surface readable over bright video even when this
+			-- menu is dimmed as a non-current stack entry; only text/icons fade.
+			opacity = math.max(menu_opacity, 0.85) * math.min(1, config.opacity.menu + 0.12),
 			radius = state.radius > 0 and state.radius + self.padding or 0,
 		})
 
