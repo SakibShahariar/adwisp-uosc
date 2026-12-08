@@ -341,50 +341,121 @@ function Controls:update_dimensions()
 	local min_content_width = statics_width
 	local max_dynamics_width, dynamic_units, spaces, gaps = 0, 0, 0, 0
 
-	-- Calculate statics_width, min_content_width, and count spaces & gaps
-	for c, control in ipairs(self.layout) do
-		if control.sizing == 'space' then
-			spaces = spaces + 1
-		elseif control.sizing == 'gap' then
-			gaps = gaps + control.scale * control.ratio
-		elseif control.sizing == 'static' then
-			local width = size * control.scale * control.ratio + (c ~= #self.layout and spacing or 0)
-			statics_width = statics_width + width
-			min_content_width = min_content_width + width
-		elseif control.sizing == 'dynamic' then
-			local spacing = (c ~= #self.layout and spacing or 0)
-			statics_width = statics_width + spacing
-			min_content_width = min_content_width + size * control.scale * control.ratio_min + spacing
-			max_dynamics_width = max_dynamics_width + size * control.scale * control.ratio
-			dynamic_units = dynamic_units + control.scale * control.ratio
+	-- Locate the centered transport and the spacer before the right-side group.
+	local center_index, center_space_index
+	for i, control in ipairs(self.layout) do
+		if control.sizing == 'center' and not center_index then
+			center_index = i
+		elseif center_index and control.sizing == 'space' then
+			center_space_index = i
+			break
 		end
 	end
 
-	-- Hide & disable elements in the middle until we fit into available width
-	if min_content_width > available_width then
-		local i = math.ceil(#self.layout / 2 + 0.1)
-		for a = 0, #self.layout - 1, 1 do
-			i = i + (a * (a % 2 == 0 and 1 or -1))
-			local control = self.layout[i]
-
-			if control.sizing ~= 'gap' and control.sizing ~= 'space' and control.sizing ~= 'center' then
-				control.hide = true
-				if control.element then control.element.enabled = false end
-				if control.sizing == 'static' then
+	-- Measure the actual visible layout. Gaps are flexible and may shrink to
+	-- zero; static controls and the minimum dynamic width must always fit.
+	local function measure_layout()
+		local measured = {
+			statics_width = 0,
+			min_content_width = 0,
+			max_dynamics_width = 0,
+			dynamic_units = 0,
+			spaces = 0,
+			gaps = 0,
+		}
+		local visible_elements = 0
+		for _, control in ipairs(self.layout) do
+			if not control.hide and control.element then visible_elements = visible_elements + 1 end
+		end
+		local element_index = 0
+		for _, control in ipairs(self.layout) do
+			if not control.hide then
+				if control.sizing == 'space' then
+					measured.spaces = measured.spaces + 1
+				elseif control.sizing == 'gap' then
+					measured.gaps = measured.gaps + control.scale * control.ratio
+				elseif control.sizing == 'static' then
 					local width = size * control.scale * control.ratio
-					min_content_width = min_content_width - width - spacing
-					statics_width = statics_width - width - spacing
+					measured.statics_width = measured.statics_width + width
+					measured.min_content_width = measured.min_content_width + width
+					if control.element then
+						element_index = element_index + 1
+						if element_index < visible_elements then
+							measured.statics_width = measured.statics_width + spacing
+							measured.min_content_width = measured.min_content_width + spacing
+						end
+					end
 				elseif control.sizing == 'dynamic' then
-					statics_width = statics_width - spacing
-					min_content_width = min_content_width - size * control.scale * control.ratio_min - spacing
-					max_dynamics_width = max_dynamics_width - size * control.scale * control.ratio
-					dynamic_units = dynamic_units - control.scale * control.ratio
+					local minimum = size * control.scale * control.ratio_min
+					measured.min_content_width = measured.min_content_width + minimum
+					measured.max_dynamics_width = measured.max_dynamics_width
+						+ size * control.scale * control.ratio
+					measured.dynamic_units = measured.dynamic_units + control.scale * control.ratio
+					if control.element then
+						element_index = element_index + 1
+						if element_index < visible_elements then
+							measured.statics_width = measured.statics_width + spacing
+							measured.min_content_width = measured.min_content_width + spacing
+						end
+					end
 				end
+			end
+		end
+		return measured
+	end
 
-				if min_content_width < available_width then break end
+	-- Hide secondary actions from the far right inward. Keep the centered
+	-- transport intact for as long as possible, and keep volume until last.
+	local function hide_control(control)
+		if control and not control.hide
+			and (control.sizing == 'static' or control.sizing == 'dynamic') then
+			control.hide = true
+			if control.element then control.element.enabled = false end
+			return true
+		end
+		return false
+	end
+
+	local metrics = measure_layout()
+	if metrics.min_content_width > available_width and center_space_index then
+		for i = #self.layout, center_space_index + 1, -1 do
+			local control = self.layout[i]
+			if control.sizing == 'static' then
+				hide_control(control)
+				metrics = measure_layout()
+				if metrics.min_content_width <= available_width then break end
+			end
+		end
+		-- Dynamic controls (currently the volume slider) shrink before being hidden.
+		if metrics.min_content_width > available_width then
+			for i = #self.layout, center_space_index + 1, -1 do
+				local control = self.layout[i]
+				if control.sizing == 'dynamic' then
+					hide_control(control)
+					metrics = measure_layout()
+					if metrics.min_content_width <= available_width then break end
+				end
 			end
 		end
 	end
+	-- As an extreme narrow-window fallback, preserve the primary play button
+	-- and hide previous/next before allowing any control to leave the window.
+	if metrics.min_content_width > available_width and center_index then
+		for i = (center_space_index or #self.layout) - 1, center_index + 1, -1 do
+			local control = self.layout[i]
+			if not (control.element and control.element.primary) then
+				hide_control(control)
+				metrics = measure_layout()
+				if metrics.min_content_width <= available_width then break end
+			end
+		end
+	end
+	statics_width = metrics.statics_width
+	min_content_width = metrics.min_content_width
+	max_dynamics_width = metrics.max_dynamics_width
+	dynamic_units = metrics.dynamic_units
+	spaces = metrics.spaces
+	gaps = metrics.gaps
 
 	-- Lay out the elements
 	local current_x = self.ax
