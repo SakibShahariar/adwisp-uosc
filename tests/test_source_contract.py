@@ -98,6 +98,12 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("config.opacity.pressed", BUTTON)
         self.assertIn("pressed = 0.18", MAIN)
 
+    def test_button_registers_pressed_release_after_element_init(self):
+        # Element.init initializes _disposers; registering earlier crashes on nil.
+        self.assertLess(
+            BUTTON.index("Element.init(self, id, props)"),
+            BUTTON.index("self:register_disposer(self._release_disposer)"))
+
     def test_primary_button_icon_border_survives_hover(self):
         self.assertIn("border_color = self.primary and self.background or background", BUTTON)
 

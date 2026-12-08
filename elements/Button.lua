@@ -25,13 +25,14 @@ function Button:init(id, props)
 			request_render()
 		end
 	end
-	self._release_disposer = cursor:on('primary_up', self._release_pressed)
-	self:register_disposer(self._release_disposer)
 	self.background = props.background or bg
 	self.is_clickable = true
 	---@type fun()|nil
 	self.on_click = props.on_click
 	Element.init(self, id, props)
+	-- Register after Element.init, which initializes the disposers table.
+	self._release_disposer = cursor:on('primary_up', self._release_pressed)
+	self:register_disposer(self._release_disposer)
 end
 
 function Button:on_coordinates() self.font_size = round((self.by - self.ay) * 0.7) end
