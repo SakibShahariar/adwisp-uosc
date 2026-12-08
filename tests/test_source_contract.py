@@ -149,7 +149,7 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertNotIn("media_info = require('elements/MediaInfo')", MAIN)
         self.assertIn("local AdwispVolume = require('elements/AdwispVolume')", (ROOT / "elements" / "Controls.lua").read_text(encoding="utf-8"))
         self.assertIn("elseif kind == 'volume' then", (ROOT / "elements" / "Controls.lua").read_text(encoding="utf-8"))
-        self.assertIn("space,prev,play-primary,next,space,volume", MAIN)
+        self.assertIn("center,prev,play-primary,next,space,volume", MAIN)
         self.assertIn("loop-file,gap,loop-playlist", MAIN)
         self.assertIn("playlist,gap,fullscreen,gap,settings", MAIN)
         self.assertNotIn("space,prev,play-pause,next,space,volume", MAIN)
