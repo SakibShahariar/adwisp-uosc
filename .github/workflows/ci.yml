@@ -35,3 +35,5 @@ jobs:
 
       - name: Run source-contract tests
         run: python -m unittest discover -s tests -v
+
+# CI validation rerun after the Lua root-path parser fix.
