@@ -93,7 +93,7 @@ function Button:render()
 
 	-- Icon
 	local x, y = round(self.ax + (self.bx - self.ax) / 2), round(self.ay + (self.by - self.ay) / 2)
-	local icon_color = self.primary and bgt or foreground
+	local icon_color = self.primary and config.color.accent_text or foreground
 	ass:icon(x, y, self.font_size, self.icon, {
 		color = icon_color,
 		border = self.active and 0 or options.text_border * state.scale,
