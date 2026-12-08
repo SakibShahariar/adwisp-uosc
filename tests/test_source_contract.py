@@ -98,6 +98,12 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("config.opacity.pressed", BUTTON)
         self.assertIn("pressed = 0.18", MAIN)
 
+    def test_accent_text_fallback_pairs_with_accent_fill(self):
+        # accent falls back to fg, whose paired text color is fgt (not bgt).
+        self.assertIn("config.color.accent_text = config.color.accent_text or fgt", MAIN)
+        # The volume knob straddles fill and track, so it needs a border.
+        self.assertIn("border_color = bg", ADWISP_VOLUME)
+
     def test_inline_volume_has_hover_feedback(self):
         self.assertIn("get_point_to_rectangle_proximity(cursor, icon_rect)", ADWISP_VOLUME)
         self.assertIn("ass:tooltip(icon_rect", ADWISP_VOLUME)

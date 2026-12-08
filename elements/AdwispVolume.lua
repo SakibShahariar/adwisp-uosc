@@ -71,9 +71,12 @@ function AdwispVolume:render()
 		ass:rect(track_ax, track_y - h / 2, fill_bx, track_y + h / 2, {
 			color = config.color.accent, opacity = visibility, radius = h / 2,
 		})
+		-- The knob straddles the light accent fill and the dark track, so give
+		-- it a dark border to stay visible on both sides.
 		local knob_r = track_hover and h * 1.4 or h
 		ass:rect(fill_bx - knob_r, track_y - knob_r, fill_bx + knob_r, track_y + knob_r, {
 			color = config.color.accent_text, opacity = visibility, radius = knob_r,
+			border = math.max(1, round(0.8 * state.scale)), border_color = bg,
 		})
 	end
 

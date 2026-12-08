@@ -298,7 +298,9 @@ function update_config()
 	config.color.hover = config.color.hover or fg
 	config.color.selected = config.color.selected or fg
 	config.color.accent = config.color.accent or fg
-	config.color.accent_text = config.color.accent_text or bgt
+	-- accent falls back to fg, so its paired text color is fgt: using bgt
+	-- would make accent_text identical to accent for typical palettes.
+	config.color.accent_text = config.color.accent_text or fgt
 	config.color.destructive = config.color.destructive or config.color.error
 	config.color.destructive_text = config.color.destructive_text or bgt
 	config.color.muted = config.color.muted or fg
