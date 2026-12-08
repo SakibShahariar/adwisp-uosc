@@ -30,7 +30,7 @@ defaults = {
 
 	-- Adwisp fork: transport-first control row matching the demo mockup.
 	controls =
-	'menu,gap,<video,audio>subtitles,<has_many_audio>audio,gap,space,prev,play-pause,next,space,gap,fullscreen',
+	'<video,audio>subtitles,<has_many_audio>audio,space,prev,play-pause,next,space,volume,playlist,fullscreen,settings',
 	controls_size = 32,
 	controls_margin = 8,
 	controls_spacing = 2,
@@ -54,10 +54,8 @@ defaults = {
 	top_bar = 'always',
 	top_bar_size = 40,
 	top_bar_persistency = 'video',
-	media_info_persistency = 'video',
-	adwisp_volume_persistency = 'video',
 	top_bar_controls = 'right',
-	top_bar_title = 'yes',
+	top_bar_title = '${media-title}',
 	top_bar_alt_title = '',
 	top_bar_alt_title_place = 'below',
 	top_bar_flash_on = 'video,audio',
@@ -269,8 +267,7 @@ function update_config()
 	end
 
 	-- Adds `{element}_persistency` config properties with forced visibility states (e.g.: `{paused = true}`)
-	for _, name in ipairs({'timeline', 'controls', 'volume', 'top_bar', 'speed',
-		'media_info', 'adwisp_volume'}) do
+	for _, name in ipairs({'timeline', 'controls', 'volume', 'top_bar', 'speed'}) do
 		local option_name = name .. '_persistency'
 		local value, flags = options[option_name], {}
 		if type(value) == 'string' then
@@ -1178,8 +1175,6 @@ local constructors = {
 	buffering_indicator = require('elements/BufferingIndicator'),
 	pause_indicator = require('elements/PauseIndicator'),
 	top_bar = require('elements/TopBar'),
-	media_info = require('elements/MediaInfo'),
-	adwisp_volume = require('elements/AdwispVolume'),
 	timeline = require('elements/Timeline'),
 	controls = options.controls and options.controls ~= 'never' and require('elements/Controls'),
 	volume = itable_index_of({'left', 'right'}, options.volume) and require('elements/Volume'),
