@@ -98,7 +98,9 @@ function Button:render()
 	ass:icon(x, y, self.font_size, self.icon, {
 		color = icon_color,
 		border = self.active and 0 or options.text_border * state.scale,
-		border_color = background,
+		-- Primary icons sit on the accent fill; switching their border to the
+		-- hover/selected color can make the glyph vanish against the accent.
+		border_color = self.primary and self.background or background,
 		opacity = visibility,
 		clip = icon_clip,
 	})

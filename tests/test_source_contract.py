@@ -86,6 +86,9 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("config.color.accent = config.color.accent or fg", MAIN)
         self.assertIn("semantic roles", README)
 
+    def test_primary_button_icon_border_survives_hover(self):
+        self.assertIn("border_color = self.primary and self.background or background", BUTTON)
+
     def test_adwisp_components_use_shared_interaction_roles(self):
         self.assertIn("config.color.accent", BUTTON)
         self.assertIn("config.opacity.hover", BUTTON)
