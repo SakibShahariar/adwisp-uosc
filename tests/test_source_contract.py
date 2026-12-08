@@ -127,6 +127,16 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("Downscale large only", PANELS)
         self.assertIn("local choices = {'no', 'yes', 'downscale-big'}", PANELS)
 
+    def test_playback_layout_uses_compact_dimensions_and_safe_title_truncation(self):
+        self.assertIn("timeline_size = 28", MAIN)
+        self.assertIn("controls_size = 28", MAIN)
+        self.assertIn("controls_margin = 6", MAIN)
+        self.assertIn("top_bar_size = 36", MAIN)
+        self.assertIn("scale_fullscreen = 1.15", MAIN)
+        self.assertIn("text_width(truncated .. '…', opts)", TOP_BAR)
+        self.assertIn("local byte = truncated:byte(index)", TOP_BAR)
+        self.assertNotIn("max_chars = math.max(6", TOP_BAR)
+
     def test_playback_layout_integrates_title_and_volume(self):
         self.assertIn("top_bar_title = '${media-title}'", MAIN)
         self.assertNotIn("media_info = require('elements/MediaInfo')", MAIN)
