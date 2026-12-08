@@ -420,12 +420,16 @@ function Controls:update_dimensions()
 	end
 	if center_index and center_space_index then
 		for i = center_index + 1, center_space_index - 1 do
-			center_group_width = center_group_width + get_control_width(self.layout[i])
-			if i < #self.layout then center_group_width = center_group_width + spacing end
+			if not self.layout[i].hide then
+				center_group_width = center_group_width + get_control_width(self.layout[i])
+				if i < #self.layout then center_group_width = center_group_width + spacing end
+			end
 		end
 		for i = center_space_index + 1, #self.layout do
-			right_group_width = right_group_width + get_control_width(self.layout[i])
-			if i < #self.layout then right_group_width = right_group_width + spacing end
+			if not self.layout[i].hide then
+				right_group_width = right_group_width + get_control_width(self.layout[i])
+				if i < #self.layout then right_group_width = right_group_width + spacing end
+			end
 		end
 	end
 
