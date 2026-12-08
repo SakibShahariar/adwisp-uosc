@@ -350,11 +350,20 @@ function TopBar:render()
 					border_color = bg,
 					clip = string.format('\\clip(%d, %d, %d, %d)', self.ax, ay, title_bx, by),
 				}
-				-- Truncate long media titles so they stay inside the top bar.
+				-- Truncate by rendered width, removing complete UTF-8 codepoints.
 				local available = title_bx - title_ax - padding * 2
-				local max_chars = math.max(6, math.floor(available / (self.font_size * 0.55)))
-				if #main_title > max_chars then
-					main_title = main_title:sub(1, max_chars - 1) .. '…'
+				if text_width(main_title, opts) > available then
+					local truncated = main_title
+					while #truncated > 0 and text_width(truncated .. '…', opts) > available do
+						local index = #truncated
+						while index > 1 do
+							local byte = truncated:byte(index)
+							if byte < 0x80 or byte >= 0xC0 then break end
+							index = index - 1
+						end
+						truncated = truncated:sub(1, index - 1)
+					end
+					main_title = truncated .. '…'
 				end
 				local rect_ideal_width = round(text_width(main_title, opts) + padding * 2)
 				local rect_width = math.min(rect_ideal_width, title_bx - title_ax)
