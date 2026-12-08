@@ -157,8 +157,8 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("local AdwispVolume = require('elements/AdwispVolume')", (ROOT / "elements" / "Controls.lua").read_text(encoding="utf-8"))
         self.assertIn("elseif kind == 'volume' then", (ROOT / "elements" / "Controls.lua").read_text(encoding="utf-8"))
         self.assertIn("center,prev,play-primary,next,space,volume", MAIN)
-        self.assertIn("loop-file,gap:0.35,loop-playlist", MAIN)
-        self.assertIn("playlist,gap:0.35,fullscreen,gap:0.35,settings", MAIN)
+        self.assertIn("loop-file,loop-playlist", MAIN)
+        self.assertIn("playlist,fullscreen,settings", MAIN)
         self.assertNotIn("space,prev,play-pause,next,space,volume", MAIN)
         self.assertIn("cursor:zone('wheel_up', rect", ADWISP_VOLUME)
 
