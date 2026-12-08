@@ -183,7 +183,7 @@ local function current_file_directory()
 	if type(path) ~= 'string' or path == '' then return nil end
 	local directory = path:match('^(.*)[/\\\\][^/\\\\]+$')
 	if directory == '' and path:sub(1, 1) == '/' then return '/' end
-	if directory and directory:match('^%a:$') then return directory .. '\\\\' end
+	if directory and directory:match('^%a:$') then return directory .. '\\' end
 	return directory
 end
 
@@ -341,7 +341,7 @@ mp.register_script_message('adwisp-feature-action', function(json)
 		end
 		show_library_menu()
 	elseif value:match('^favorite%-toggle:') then
-		local favorite = value:sub(16)
+		local favorite = value:sub(17)
 		if contains(library.favorites, favorite) then
 			remove_value(library.favorites, favorite)
 			notify('removed favorite')
