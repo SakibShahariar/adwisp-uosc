@@ -105,9 +105,6 @@ class AdwispSourceContracts(unittest.TestCase):
     def test_secondary_overlays_use_adwisp_semantic_roles(self):
         self.assertIn("config.color.surface", SPEED)
         self.assertIn("config.color.accent", SPEED)
-        self.assertIn("config.color.surface", MEDIA_INFO)
-        self.assertIn("config.color.surface_variant", MEDIA_INFO)
-        self.assertIn("config.color.accent", MEDIA_INFO)
         self.assertIn("config.color.accent", PAUSE_INDICATOR)
         self.assertIn("config.color.accent", BUFFERING_INDICATOR)
         self.assertIn("self.dragging", SPEED)
@@ -129,6 +126,14 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("Fit (no crop)", PANELS)
         self.assertIn("Downscale large only", PANELS)
         self.assertIn("local choices = {'no', 'yes', 'downscale-big'}", PANELS)
+
+    def test_playback_layout_integrates_title_and_volume(self):
+        self.assertIn("top_bar_title = '${media-title}'", MAIN)
+        self.assertNotIn("media_info = require('elements/MediaInfo')", MAIN)
+        self.assertIn("local AdwispVolume = require('elements/AdwispVolume')", (ROOT / "elements" / "Controls.lua").read_text(encoding="utf-8"))
+        self.assertIn("elseif kind == 'volume' then", (ROOT / "elements" / "Controls.lua").read_text(encoding="utf-8"))
+        self.assertIn("volume,playlist,fullscreen,settings", MAIN)
+        self.assertIn("cursor:zone('wheel_up', rect", ADWISP_VOLUME)
 
     def test_documentation_uses_directory_install_layout(self):
         # A flat uosc.lua breaks relative requires such as lib/std in mpv.
