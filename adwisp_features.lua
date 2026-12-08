@@ -10,12 +10,25 @@ local utils = require('mp.utils')
 local msg = require('mp.msg')
 
 local function json_file(path, fallback)
-	local file = io.open(path, 'rb')
-	if not file then return fallback end
-	local contents = file:read('*a')
-	file:close()
+	local file, open_error = io.open(path, 'rb')
+	if not file then
+		if utils.file_info(path) then
+			msg.warn('Adwisp: could not read ' .. path .. ': ' .. tostring(open_error))
+		end
+		return fallback
+	end
+	local contents, read_error = file:read('*a')
+	local close_ok, close_result, close_error = pcall(function() return file:close() end)
+	if type(contents) ~= 'string' or not close_ok or close_result == nil then
+		msg.warn('Adwisp: failed reading ' .. path .. ': ' .. tostring(read_error or close_error))
+		return fallback
+	end
 	local data = utils.parse_json(contents)
-	return type(data) == 'table' and data or fallback
+	if type(data) ~= 'table' then
+		msg.warn('Adwisp: invalid JSON in ' .. path .. '; using defaults')
+		return fallback
+	end
+	return data
 end
 
 local function save_json(path, data)
