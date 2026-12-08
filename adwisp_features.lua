@@ -19,11 +19,18 @@ local function json_file(path, fallback)
 end
 
 local function save_json(path, data)
-	local file = io.open(path, 'wb')
-	if not file then return false end
-	local ok = file:write(utils.format_json(data))
-	file:close()
-	return ok ~= nil
+	local file, open_error = io.open(path, 'wb')
+	if not file then
+		msg.error('Adwisp: could not write ' .. path .. ': ' .. tostring(open_error))
+		return false
+	end
+	local ok, result = pcall(function() return file:write(utils.format_json(data)) end)
+	local close_ok, close_error = pcall(function() return file:close() end)
+	if not ok or result == nil or not close_ok then
+		msg.error('Adwisp: failed to save ' .. path .. ': ' .. tostring(result or close_error))
+		return false
+	end
+	return true
 end
 
 local function option_path(name, default)
@@ -48,7 +55,7 @@ do
 		config.history_enabled = prefs.history_enabled
 	end
 	if type(prefs.history_limit) == 'number' and prefs.history_limit > 0 then
-		config.history_limit = math.floor(prefs.history_limit)
+		config.history_limit = math.min(500, math.max(1, math.floor(prefs.history_limit)))
 	end
 end
 
@@ -64,12 +71,32 @@ end
 local recent = json_file(config.history_path, { entries = {} })
 if type(recent.entries) ~= 'table' then recent = { entries = {} } end
 
+local function valid_nonnegative_number(value)
+	local number = tonumber(value)
+	return number and number == number and number >= 0 and number < math.huge and number or nil
+end
+
+do
+	local valid_entries = {}
+	for _, entry in ipairs(recent.entries) do
+		if type(entry) == 'table' and type(entry.path) == 'string' and entry.path ~= '' then
+			valid_entries[#valid_entries + 1] = {
+				path = entry.path,
+				title = type(entry.title) == 'string' and entry.title or entry.path,
+				position = valid_nonnegative_number(entry.position) or 0,
+				duration = valid_nonnegative_number(entry.duration) or 0,
+			}
+		end
+	end
+	recent.entries = valid_entries
+end
+
 local function remember_current()
 	if not config.history_enabled then return end
 	local path = mp.get_property_native('path')
 	if type(path) ~= 'string' or path == '' then return end
-	local pos = tonumber((mp.get_property_native('time-pos'))) or 0
-	local duration = tonumber((mp.get_property_native('duration'))) or 0
+	local pos = valid_nonnegative_number(mp.get_property_native('time-pos')) or 0
+	local duration = valid_nonnegative_number(mp.get_property_native('duration')) or 0
 	if duration > 0 and pos > duration * 0.98 then pos = 0 end
 	local title = mp.get_property_native('media-title') or path:match('([^/\\]+)$') or path
 	local entries = {}
@@ -89,13 +116,11 @@ end
 local function show_recent_menu()
 	local items = {}
 	for index, entry in ipairs(recent.entries) do
-		if type(entry) == 'table' and type(entry.path) == 'string' then
-			local hint = ''
-			if tonumber(entry.position) and tonumber(entry.position) > 1 then
-				hint = string.format('%ds', math.floor(entry.position))
-			end
+		if type(entry) == 'table' and type(entry.path) == 'string' and entry.path ~= '' then
+			local position = valid_nonnegative_number(entry.position) or 0
+			local hint = position > 1 and string.format('%ds', math.floor(position)) or ''
 			items[#items + 1] = {
-				title = entry.title or entry.path,
+				title = type(entry.title) == 'string' and entry.title or entry.path,
 				hint = hint,
 				value = 'resume:' .. index,
 				icon = 'history',
@@ -281,10 +306,11 @@ mp.register_script_message('adwisp-feature-action', function(json)
 	if event.type == 'adwisp-recent' and value:match('^resume:') then
 		local index = tonumber(value:match('resume:(%d+)'))
 		local entry = index and recent.entries[index]
-		if entry and type(entry.path) == 'string' then
+		if entry and type(entry.path) == 'string' and entry.path ~= '' then
 			local options = {}
-			if tonumber(entry.position) and entry.position > 0 then
-				options.start = tostring(entry.position)
+			local position = valid_nonnegative_number(entry.position)
+			if position and position > 0 then
+				options.start = tostring(position)
 			end
 			mp.commandv('loadfile', entry.path, 'replace', utils.format_json(options))
 		end
@@ -351,6 +377,8 @@ mp.register_script_message('adwisp-feature-action', function(json)
 		for index, limit in ipairs(limits) do
 			if limit == config.history_limit then
 				config.history_limit = limits[index % #limits + 1]
+				while #recent.entries > config.history_limit do recent.entries[#recent.entries] = nil end
+				save_json(config.history_path, recent)
 				break
 			end
 		end
@@ -404,5 +432,9 @@ mp.register_event('file-loaded', function()
 	if config.history_enabled then remember_current() end
 end)
 mp.register_event('end-file', function() remember_current() end)
+mp.register_event('shutdown', function() remember_current() end)
+mp.add_periodic_timer(15, function()
+	if config.history_enabled then remember_current() end
+end)
 
 msg.info('Adwisp features loaded (library, history, preferences, image controls).')
