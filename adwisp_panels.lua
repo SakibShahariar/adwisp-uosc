@@ -95,7 +95,7 @@ end
 local function show_playback_settings()
 	local speed = num(mp.get_property_native('speed'), 1)
 	local loop = mp.get_property_native('loop-file') or 'no'
-	local hwdec = mp.get_property_native('hwdec-current') or 'auto'
+	local hwdec = mp.get_property_native('hwdec') or 'auto'
 	local deint = mp.get_property_native('deinterlace') or 'no'
 	open({
 		type = 'adwisp-playback-settings',
@@ -106,7 +106,7 @@ local function show_playback_settings()
 			{title = 'Playback speed', hint = string.format('%.2fx', speed),
 				icon = 'speed', value = 'speed'},
 			{separator = true, selectable = false, value = 'ignore'},
-			{title = 'A-B loop', hint = 'Off', icon = 'loop', value = 'ab-loop'},
+			{title = 'A-B loop', hint = (mp.get_property_native('ab-loop-a') and mp.get_property_native('ab-loop-a') ~= 'no') and 'Active' or 'Off', icon = 'loop', value = 'ab-loop'},
 			{title = 'Repeat mode', hint = tostring(loop), icon = 'repeat', value = 'repeat'},
 			{title = 'Hardware decoding', hint = tostring(hwdec), icon = 'memory', value = 'hwdec'},
 			{title = 'Deinterlace', hint = tostring(deint), icon = 'deinterlace', value = 'deinterlace'},
@@ -128,7 +128,7 @@ local function show_video_settings()
 		items = {
 			setting('Aspect ratio', 'video-aspect-override', 'aspect_ratio'),
 			setting('Video zoom', 'video-zoom', 'zoom_in'),
-			setting('Scaling mode', 'video-scaler', 'transform'),
+			setting('Scaling mode', 'scale', 'transform'),
 			setting('Deinterlace', 'deinterlace', 'deinterlace'),
 			{separator = true, selectable = false, value = 'ignore'},
 			setting('Brightness', 'brightness', 'brightness_7'),
@@ -241,6 +241,51 @@ mp.register_script_message('adwisp-panel-action', function(json)
 		show_settings()
 	elseif value == 'seek-preview' then
 		show_seek_preview()
+	elseif value == 'speed' then
+		local presets = {0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4}
+		local current = num(mp.get_property_native('speed'), 1)
+		local next_index = 1
+		for index, preset in ipairs(presets) do
+			if math.abs(preset - current) < 0.001 then
+				next_index = index % #presets + 1
+				break
+			elseif preset > current then
+				next_index = index
+				break
+			end
+		end
+		mp.set_property_number('speed', presets[next_index])
+		show_playback_settings()
+	elseif value == 'ab-loop' then
+		local a = tonumber(mp.get_property('ab-loop-a'))
+		local b = tonumber(mp.get_property('ab-loop-b'))
+		local position = num(mp.get_property_native('time-pos'), 0)
+		if not a then
+			mp.set_property_number('ab-loop-a', position)
+		elseif not b then
+			mp.set_property_number('ab-loop-b', position)
+		else
+			mp.set_property('ab-loop-a', 'no')
+			mp.set_property('ab-loop-b', 'no')
+		end
+		show_playback_settings()
+	elseif value == 'repeat' then
+		local loop = mp.get_property('loop-file') or 'no'
+		mp.set_property('loop-file', loop == 'no' and 'inf' or 'no')
+		show_playback_settings()
+	elseif value == 'hwdec' then
+		local modes = {'auto', 'no', 'auto-safe', 'auto-copy'}
+		local current = mp.get_property('hwdec') or 'auto'
+		local next_index = 1
+		for index, mode in ipairs(modes) do
+			if mode == current then next_index = index % #modes + 1 break end
+		end
+		mp.set_property('hwdec', modes[next_index])
+		show_playback_settings()
+	elseif value == 'deinterlace' then
+		local enabled = mp.get_property_native('deinterlace') == true
+		mp.set_property_native('deinterlace', not enabled)
+		show_playback_settings()
 	elseif value == 'remove-playlist' then
 		local count = num(mp.get_property_native('playlist-count'), 0)
 		if count > 0 then
@@ -273,7 +318,32 @@ mp.register_script_message('adwisp-panel-action', function(json)
 		notify('Set as wallpaper requires a desktop integration script')
 	elseif value:match('^video:') then
 		local prop = value:sub(7)
-		notify(prop .. ' = ' .. tostring(mp.get_property_native(prop)))
+		if prop == 'video-aspect-override' then
+			local choices = {'', '16:9', '4:3', '2.35:1'}
+			local current = mp.get_property(prop) or ''
+			local next_index = 1
+			for index, choice in ipairs(choices) do
+				if choice == current then next_index = index % #choices + 1 break end
+			end
+			mp.set_property(prop, choices[next_index])
+		elseif prop == 'video-zoom' then
+			local current = num(mp.get_property_native(prop), 0)
+			mp.set_property_number(prop, math.max(-4, math.min(4, current + 0.25)))
+		elseif prop == 'scale' then
+			local choices = {'bilinear', 'bicubic', 'spline36', 'lanczos'}
+			local current = mp.get_property(prop) or 'bilinear'
+			local next_index = 1
+			for index, choice in ipairs(choices) do
+				if choice == current then next_index = index % #choices + 1 break end
+			end
+			mp.set_property(prop, choices[next_index])
+		elseif prop == 'deinterlace' then
+			mp.set_property_native(prop, mp.get_property_native(prop) ~= true)
+		else
+			local current = num(mp.get_property_native(prop), 0)
+			mp.set_property_number(prop, math.max(-100, math.min(100, current + 5)))
+		end
+		show_video_settings()
 	elseif value:match('^uosc/') or value:match('^audio%-') or value:match('^subtitle%-') then
 		run_menu(value)
 	end
