@@ -122,6 +122,12 @@ class AdwispSourceContracts(unittest.TestCase):
     def test_primary_button_icon_border_survives_hover(self):
         self.assertIn("border_color = self.primary and self.background or background", BUTTON)
 
+    def test_primary_button_keeps_accent_and_shows_hover_pressed_feedback(self):
+        self.assertIn("color = config.color.accent", BUTTON)
+        self.assertIn("local primary_feedback = interactive_pressed and config.opacity.pressed", BUTTON)
+        self.assertIn("interactive_hover and config.opacity.hover", BUTTON)
+        self.assertIn("color = config.color.accent_text", BUTTON)
+
     def test_adwisp_components_use_shared_interaction_roles(self):
         self.assertIn("config.color.accent", BUTTON)
         self.assertIn("config.opacity.hover", BUTTON)
