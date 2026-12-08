@@ -127,7 +127,14 @@ function Updater:check()
 		elseif response.status == 200 and type(release) == 'table' and type(release.tag_name) == 'string' then
 			self.release = release
 			local current_tag = release.tag_name:gsub('^v', '')
-			self.update_available = adwisp_version ~= current_tag
+			local newer_release = adwisp_version ~= current_tag
+			local asset_name = state.platform == 'windows'
+				and 'adwisp-install-windows.ps1' or 'adwisp-install-unix.sh'
+			local has_installer = false
+			for _, asset in ipairs(release.assets or {}) do
+				if asset.name == asset_name then has_installer = true break end
+			end
+			self.update_available = newer_release and has_installer
 			self:append_output('Response: 200 OK')
 			self:append_output('Current Adwisp version: ' .. adwisp_version)
 			self:append_output('Latest Adwisp version: ' .. release.tag_name)
@@ -135,6 +142,11 @@ function Updater:check()
 				self.state = 'upgrade'
 				self.title = t('Update available')
 				self.buttons = {self.update_button, self.changelog_button, self.close_button}
+				self.selected_button_index = 1
+			elseif newer_release then
+				self.state = 'error'
+				self.title = t('A newer Adwisp release exists, but its installer asset is missing.')
+				self.buttons = {self.changelog_button, self.close_button}
 				self.selected_button_index = 1
 			else
 				self.state = 'done'
