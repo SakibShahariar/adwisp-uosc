@@ -130,6 +130,10 @@ function Controls:init_options()
 
 		if kind == 'space' then
 			control.sizing = 'space'
+		elseif kind == 'center' then
+			-- Adwisp: center the following control group; a later space separates
+			-- it from the right-aligned secondary group.
+			control.sizing = 'center'
 		elseif kind == 'gap' then
 			table_assign(control, {sizing = 'gap', scale = 1, ratio = params[1] or 0.3, ratio_min = 0})
 		elseif kind == 'command' then
@@ -363,7 +367,7 @@ function Controls:update_dimensions()
 			i = i + (a * (a % 2 == 0 and 1 or -1))
 			local control = self.layout[i]
 
-			if control.sizing ~= 'gap' and control.sizing ~= 'space' then
+			if control.sizing ~= 'gap' and control.sizing ~= 'space' and control.sizing ~= 'center' then
 				control.hide = true
 				if control.element then control.element.enabled = false end
 				if control.sizing == 'static' then
@@ -389,13 +393,57 @@ function Controls:update_dimensions()
 	local width_for_gaps = math.min(empty_space_width, size * gaps)
 	local individual_space_width = spaces > 0 and ((empty_space_width - width_for_gaps) / spaces) or 0
 
+	-- Measure the centered primary group and the right-aligned secondary group.
+	-- This makes the transport group genuinely centered in the window rather
+	-- than merely centered in the leftover space to the left of right controls.
+	local center_index, center_space_index
+	for i, control in ipairs(self.layout) do
+		if control.sizing == 'center' and not center_index then
+			center_index = i
+		elseif center_index and control.sizing == 'space' then
+			center_space_index = i
+			break
+		end
+	end
+	local center_group_width, right_group_width = 0, 0
+	local function get_control_width(control)
+		if control.sizing == 'static' then
+			return size * control.scale * control.ratio
+		elseif control.sizing == 'dynamic' then
+			return max_dynamics_width < width_for_dynamics
+				and size * control.scale * control.ratio
+				or (dynamic_units > 0 and width_for_dynamics * ((control.scale * control.ratio) / dynamic_units) or 0)
+		elseif control.sizing == 'gap' then
+			return gaps > 0 and width_for_gaps * (control.scale * control.ratio / gaps) or 0
+		end
+		return 0
+	end
+	if center_index and center_space_index then
+		for i = center_index + 1, center_space_index - 1 do
+			center_group_width = center_group_width + get_control_width(self.layout[i])
+			if i < #self.layout then center_group_width = center_group_width + spacing end
+		end
+		for i = center_space_index + 1, #self.layout do
+			right_group_width = right_group_width + get_control_width(self.layout[i])
+			if i < #self.layout then right_group_width = right_group_width + spacing end
+		end
+	end
+
 	for c, control in ipairs(self.layout) do
 		if not control.hide then
 			local sizing, element, scale, ratio = control.sizing, control.element, control.scale, control.ratio
 			local width, height = 0, 0
 
-			if sizing == 'space' then
-				if individual_space_width > 0 then width = individual_space_width end
+			if sizing == 'center' then
+				if center_group_width > 0 then
+					current_x = round((self.ax + self.bx - center_group_width) / 2)
+				end
+			elseif sizing == 'space' then
+				if c == center_space_index then
+					width = math.max(0, (self.bx - right_group_width) - current_x)
+				elseif individual_space_width > 0 then
+					width = individual_space_width
+				end
 			elseif sizing == 'gap' then
 				if width_for_gaps > 0 then width = width_for_gaps * (ratio / gaps) end
 			elseif sizing == 'static' then
