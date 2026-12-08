@@ -879,7 +879,7 @@ function search_items(items, query, recursive, prefix)
 		local title = item.title and item.title:lower()
 		local hint = item.hint and item.hint:lower()
 		local bold = item.bold or options.font_bold
-		local font_color = item.active and fgt or bgt
+		local font_color = item.active and fgt or (item.muted and config.color.muted or bgt)
 		local ass_safe_title = nil
 		local prefixed_title = prefix and prefix .. ' / ' .. (item.title or '') or item.title
 		if item.selectable ~= false and not (item.items and recursive) and not seen[item] then
@@ -1413,7 +1413,7 @@ function Menu:render()
 			local thumb_y = ay + 1 + ((menu.scroll_y / menu.scroll_height) * (groove_height - thumb_height))
 			local sax = bx - round(self.scrollbar_size / 2)
 			local sbx = sax + self.scrollbar_size
-			ass:rect(sax, thumb_y, sbx, thumb_y + thumb_height, {color = fg, opacity = menu_opacity * 0.8})
+			ass:rect(sax, thumb_y, sbx, thumb_y + thumb_height, {color = config.color.muted, opacity = menu_opacity * 0.32})
 		end
 
 		-- Draw submenu if selected
@@ -1464,7 +1464,7 @@ function Menu:render()
 			local next_item = menu.items[index + 1]
 			local next_is_active = next_item and next_item.active
 			local next_has_background = menu.selected_index == index + 1 or next_is_active
-			local font_color = item.active and fgt or bgt
+			local font_color = item.active and fgt or (item.muted and config.color.muted or bgt)
 			local actions = is_selected and (item.actions or menu.item_actions) -- not nil = actions are visible
 			local action = actions and actions[menu.action_index] -- not nil = action is selected
 
