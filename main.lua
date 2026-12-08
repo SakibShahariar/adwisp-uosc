@@ -28,7 +28,7 @@ defaults = {
 	timeline_step = '5',
 	timeline_cache = true,
 
-	-- Adwisp fork: centered transport group with secondary actions on the right.
+	-- Adwisp fork: left utility group, centered transport, and right player actions.
 	controls =
 	'volume,gap:0.55,loop-file,loop-playlist,center,prev,play-primary,next,space,gap:0.55,<video>subtitles,<has_many_audio>audio,gap:0.55,playlist,fullscreen,settings',
 	controls_size = 28,
