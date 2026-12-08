@@ -28,7 +28,7 @@ defaults = {
 	timeline_step = '5',
 	timeline_cache = true,
 
-	-- Adwisp fork: transport-first control row matching the demo mockup.
+	-- Adwisp fork: centered transport group with secondary actions on the right.
 	controls =
 	'space,prev,play-primary,next,space,volume,gap,loop-file,gap,loop-playlist,gap,<video>subtitles,gap,<has_many_audio>audio,gap,playlist,gap,fullscreen,gap,settings',
 	controls_size = 28,
