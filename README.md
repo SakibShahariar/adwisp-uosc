@@ -1,6 +1,10 @@
 # Adwisp uosc
 
-Adwisp is a customized fork of [uosc](https://github.com/tomasklaen/uosc), the mpv on-screen controller. It keeps uosc's ASS-based overlay and menu system while adding an Adwisp-oriented transport row, persistent top bar, playback history, a local media library, and additional settings panels.
+**Adwisp is a libadwaita-inspired visual redesign of [uosc](https://github.com/tomasklaen/uosc) for mpv.** Its goal is to bring the visual language of modern GTK4/libadwaita applications to the mpv on-screen interface: calm surfaces, consistent rounded geometry, clear hierarchy, restrained hover states, and coherent controls.
+
+Adwisp renders through mpv's ASS overlay system; it does **not** embed native GTK widgets. Instead, it recreates libadwaita's design language in a lightweight, configurable player interface. Semantic color roles allow users to supply their own palette, including Matugen-generated colors.
+
+Alongside the visual redesign, Adwisp provides a transport-first control row, persistent headerbar, playback history, a local media library, and additional playback/settings panels.
 
 The fork is currently based on **uosc 5.11.0**. The current Adwisp updater version identifier is **0.1.0**.
 
