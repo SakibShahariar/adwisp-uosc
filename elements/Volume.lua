@@ -139,7 +139,7 @@ function VolumeSlider:render()
 
 	-- Background
 	ass:new_event()
-	ass:append('{\\rDefault\\an7\\blur0\\bord0\\1c&H' .. bg ..
+	ass:append('{\\rDefault\\an7\\blur0\\bord0\\1c&H' .. config.color.surface_variant ..
 		'\\iclip(' .. fg_path.scale .. ', ' .. fg_path.text .. ')}')
 	ass:opacity(config.opacity.slider, visibility)
 	ass:pos(0, 0)
@@ -149,7 +149,7 @@ function VolumeSlider:render()
 
 	-- Foreground
 	ass:new_event()
-	ass:append('{\\rDefault\\an7\\blur0\\bord0\\1c&H' .. fg .. '}')
+	ass:append('{\\rDefault\\an7\\blur0\\bord0\\1c&H' .. config.color.accent .. '}')
 	ass:opacity(config.opacity.slider_gauge, visibility)
 	ass:pos(0, 0)
 	ass:draw_start()
