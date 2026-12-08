@@ -55,15 +55,15 @@ function AdwispVolume:render()
 	local track_bx = track_ax + self.track_width
 	local h = math.max(2, round(3 * state.scale))
 	ass:rect(track_ax, track_y - h / 2, track_bx, track_y + h / 2, {
-		color = fg, opacity = visibility * 0.3, radius = h / 2,
+		color = config.color.surface_variant, opacity = visibility, radius = h / 2,
 	})
 	local fill_bx = track_ax + self.track_width * fraction
 	if fill_bx > track_ax then
 		ass:rect(track_ax, track_y - h / 2, fill_bx, track_y + h / 2, {
-			color = fg, opacity = visibility, radius = h / 2,
+			color = config.color.accent, opacity = visibility, radius = h / 2,
 		})
 		ass:rect(fill_bx - h, track_y - h, fill_bx + h, track_y + h, {
-			color = fgt, opacity = visibility, radius = h,
+			color = config.color.accent_text, opacity = visibility, radius = h,
 		})
 	end
 
