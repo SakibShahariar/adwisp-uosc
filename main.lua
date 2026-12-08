@@ -30,7 +30,7 @@ defaults = {
 
 	-- Adwisp fork: transport-first control row matching the demo mockup.
 	controls =
-	'<video,audio>subtitles,<has_many_audio>audio,space,prev,play-pause,next,space,volume,playlist,fullscreen,settings',
+	'space,prev,play-primary,next,space,volume,gap,loop-file,gap,loop-playlist,gap,<video>subtitles,gap,<has_many_audio>audio,gap,playlist,gap,fullscreen,gap,settings',
 	controls_size = 28,
 	controls_margin = 6,
 	controls_spacing = 2,
