@@ -30,7 +30,7 @@ function TopBar:init()
 		end
 	end
 
-	local close = {icon = 'close', hover_bg = '2311e8', hover_fg = 'ffffff', command = function() mp.command('quit') end}
+	local close = {icon = 'close', destructive = true, command = function() mp.command('quit') end}
 	local max = {icon = 'crop_square', command = maximized_command}
 	local min = {icon = 'minimize', command = function() mp.command('cycle window-minimized') end}
 	self.buttons = options.top_bar_controls == 'left' and {close, max, min} or {min, max, close}
@@ -240,9 +240,9 @@ function TopBar:render()
 	if options.top_bar_controls ~= 'left' then
 		local rect = {ax = ax, ay = ay, bx = ax + self.size, by = by}
 		local is_hover = get_point_to_rectangle_proximity(cursor, rect) == 0
-		local opacity = is_hover and 1 or config.opacity.controls
-		local button_fg = is_hover and bg or fg
-		local button_bg = is_hover and fg or bg
+		local opacity = is_hover and config.opacity.hover or config.opacity.controls
+		local button_fg = is_hover and fgt or fg
+		local button_bg = is_hover and config.color.hover or bg
 		cursor:zone('primary_down', rect, self.menu_button.command)
 		local bg_size = self.size - margin
 		ass:rect(ax + margin, ay + margin, ax + margin + bg_size, ay + margin + bg_size, {
@@ -270,9 +270,10 @@ function TopBar:render()
 		for _, button in ipairs(self.buttons) do
 			local rect = {ax = button_ax, ay = ay, bx = button_ax + self.size, by = by}
 			local is_hover = get_point_to_rectangle_proximity(cursor, rect) == 0
-			local opacity = is_hover and 1 or config.opacity.controls
-			local button_fg = is_hover and (button.hover_fg or bg) or fg
-			local button_bg = is_hover and (button.hover_bg or fg) or bg
+			local opacity = is_hover and config.opacity.hover or config.opacity.controls
+			local button_fg = is_hover and (button.destructive and config.color.destructive_text or fgt) or fg
+			local button_bg = is_hover
+				and (button.destructive and config.color.destructive or config.color.hover) or bg
 
 			cursor:zone('primary_down', rect, button.command)
 
