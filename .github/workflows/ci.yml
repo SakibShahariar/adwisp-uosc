@@ -41,3 +41,5 @@ jobs:
 # Re-run after the library parser and persistence fixes.
 
 # Trigger a fresh check after removing the duplicate feature-script tail.
+
+# Verify auto-hide defaults and source contracts.
