@@ -139,7 +139,7 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertNotIn("max_chars = math.max(6", TOP_BAR)
 
     def test_primary_transport_is_centered_and_secondary_controls_are_right_aligned(self):
-        self.assertIn("center,prev,play-primary,next,space,volume,gap:0.55,loop-file,loop-playlist,gap:0.55", MAIN)
+        self.assertIn("volume,gap:0.55,loop-file,loop-playlist,center,prev,play-primary,next,space,gap:0.55", MAIN)
         self.assertIn("gap:0.55,<video>subtitles,<has_many_audio>audio,gap:0.55,playlist", MAIN)
         self.assertIn("playlist,fullscreen,settings", MAIN)
         self.assertIn("control.sizing = 'center'", CONTROLS)
@@ -156,7 +156,7 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertNotIn("media_info = require('elements/MediaInfo')", MAIN)
         self.assertIn("local AdwispVolume = require('elements/AdwispVolume')", (ROOT / "elements" / "Controls.lua").read_text(encoding="utf-8"))
         self.assertIn("elseif kind == 'volume' then", (ROOT / "elements" / "Controls.lua").read_text(encoding="utf-8"))
-        self.assertIn("center,prev,play-primary,next,space,volume", MAIN)
+        self.assertIn("volume,gap:0.55,loop-file,loop-playlist,center,prev,play-primary,next,space", MAIN)
         self.assertIn("loop-file,loop-playlist", MAIN)
         self.assertIn("playlist,fullscreen,settings", MAIN)
         self.assertNotIn("space,prev,play-pause,next,space,volume", MAIN)
