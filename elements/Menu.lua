@@ -864,7 +864,7 @@ function search_items(items, query, recursive, prefix)
 
 		if item.selectable ~= false and not (item.items and recursive) and not seen[item] then
 			local bold = item.bold or options.font_bold
-			local font_color = item.active and fgt or bgt
+			local font_color = item.active and fgt or (item.muted and config.color.muted or bgt)
 			local ass_safe_title = highlight_match(matched_title, positions, font_color, bold) or nil
 			local new_item = table_assign({}, item)
 			new_item.title = prefixed_title
