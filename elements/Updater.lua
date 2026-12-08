@@ -211,7 +211,7 @@ function Updater:update()
 		if #missing > 0 then
 			handle_result(false, {stderr = 'Missing dependencies: ' .. table.concat(missing, ', ')})
 		else
-			local command = 'curl -fsSL --proto =https --tlsv1.2 ' .. string.format('%q', asset_url) .. ' | /bin/bash'
+			local command = 'set -o pipefail; curl -fsSL --proto =https --tlsv1.2 ' .. string.format('%q', asset_url) .. ' | /bin/bash'
 			local env = utils.get_env_list()
 			env[#env + 1] = 'MPV_CONFIG_DIR=' .. config_dir
 			mp.command_native_async({
