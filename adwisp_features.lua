@@ -136,6 +136,32 @@ local function is_media_file(name)
 	return extension ~= nil and media_extensions[extension:lower()] == true
 end
 
+local function contains(list, value)
+	for _, item in ipairs(list) do if item == value then return true end end
+	return false
+end
+
+local function add_unique(list, value)
+	if type(value) ~= 'string' or value == '' or contains(list, value) then return false end
+	list[#list + 1] = value
+	return true
+end
+
+local function remove_value(list, value)
+	for index = #list, 1, -1 do
+		if list[index] == value then table.remove(list, index) end
+	end
+end
+
+local function current_file_directory()
+	local path = mp.get_property_native('path')
+	if type(path) ~= 'string' or path == '' then return nil end
+	local directory = path:match('^(.*)[/\\\\][^/\\\\]+$')
+	if directory == '' and path:sub(1, 1) == '/' then return '/' end
+	if directory and directory:match('^%a:$') then return directory .. '\\\\' end
+	return directory
+end
+
 local function show_library_menu(path)
 	path = path or ''
 	local entries = {}
@@ -159,17 +185,26 @@ local function show_library_menu(path)
 				}
 			end
 		end
-		if #entries == 0 then
-			entries[1] = {
-				title = 'No roots configured',
-				hint = 'Add a root from the currently playing file',
-				value = 'noop', icon = 'info',
-			}
+		entries[#entries + 1] = { title = 'Add current folder as library root', value = 'add-current-root', icon = 'create_new_folder' }
+		entries[#entries + 1] = { title = 'Add current file to favorites', value = 'favorite-current', icon = 'star' }
+		for _, root in ipairs(library.roots) do
+			if type(root) == 'string' then
+				entries[#entries + 1] = { title = 'Remove root: ' .. (root:match('([^/\\\\]+)$') or root), value = 'remove-root:' .. root, icon = 'delete' }
+			end
+		end
+		for _, favorite in ipairs(library.favorites) do
+			if type(favorite) == 'string' then
+				entries[#entries + 1] = { title = 'Remove favorite: ' .. (favorite:match('([^/\\\\]+)$') or favorite), value = 'remove-favorite:' .. favorite, icon = 'star_outline' }
+			end
+		end
+		if #library.roots == 0 and #library.favorites == 0 then
+			entries[#entries + 1] = { title = 'No roots or favorites configured yet', value = 'noop', icon = 'info' }
 		end
 	else
+		entries[#entries + 1] = { title = '..', hint = 'Parent folder', value = 'browse:' .. utils.join_path(path, '..'), icon = 'arrow_upward' }
 		entries[#entries + 1] = {
-			title = '..', hint = 'Parent folder',
-			value = 'browse:' .. utils.join_path(path, '..'), icon = 'arrow_upward',
+			title = contains(library.favorites, path) and 'Remove folder from favorites' or 'Add folder to favorites',
+			value = 'favorite-toggle:' .. path, icon = 'star',
 		}
 		local ok, listing = pcall(utils.readdir, path)
 		if ok and type(listing) == 'table' then
@@ -183,26 +218,19 @@ local function show_library_menu(path)
 				if type(name) == 'string' and not name:match('^%.') then
 					local full = utils.join_path(path, name)
 					if entry_kind(full) == 'dir' then
-						entries[#entries + 1] = {
-							title = name, value = 'browse:' .. full, icon = 'folder',
-						}
+						entries[#entries + 1] = { title = name, value = 'browse:' .. full, icon = 'folder' }
 					elseif is_media_file(name) then
-						entries[#entries + 1] = {
-							title = name, value = 'play:' .. full, icon = 'movie',
-						}
+						entries[#entries + 1] = { title = name, value = 'play:' .. full, icon = 'movie' }
 					end
 				end
 			end
 		elseif not ok then
 			msg.warn('Adwisp: could not read library directory ' .. path .. ': ' .. tostring(listing))
 		end
-		if #entries == 1 then
-			entries[#entries + 1] = { title = 'No supported media or folders', value = 'noop', icon = 'info' }
-		end
+		if #entries == 2 then entries[#entries + 1] = { title = 'No supported media or folders', value = 'noop', icon = 'info' } end
 	end
 	open_uosc_menu({
-		type = 'adwisp-library',
-		title = path ~= '' and path or 'Video library',
+		type = 'adwisp-library', title = path ~= '' and path or 'Video library',
 		items = entries,
 		callback = {'script-message-to', mp.get_script_name(), 'adwisp-feature-action'},
 	})
@@ -262,7 +290,52 @@ mp.register_script_message('adwisp-feature-action', function(json)
 		end
 		return
 	end
-	if value:match('^browse:') then
+	if value == 'add-current-root' then
+		local directory = current_file_directory()
+		if directory and add_unique(library.roots, directory) then
+			save_json(config.library_path, library)
+			notify('added library root')
+		elseif not directory then
+			notify('open a local file before adding its folder')
+		else
+			notify('library root already exists')
+		end
+		show_library_menu()
+	elseif value == 'favorite-current' then
+		local current = mp.get_property_native('path')
+		if type(current) == 'string' and current ~= '' then
+			if add_unique(library.favorites, current) then
+				save_json(config.library_path, library)
+				notify('added favorite')
+			else
+				notify('already in favorites')
+			end
+		else
+			notify('no current file to favorite')
+		end
+		show_library_menu()
+	elseif value:match('^favorite%-toggle:') then
+		local favorite = value:sub(16)
+		if contains(library.favorites, favorite) then
+			remove_value(library.favorites, favorite)
+			notify('removed favorite')
+		else
+			add_unique(library.favorites, favorite)
+			notify('added favorite')
+		end
+		save_json(config.library_path, library)
+		show_library_menu(path)
+	elseif value:match('^remove%-root:') then
+		remove_value(library.roots, value:sub(13))
+		save_json(config.library_path, library)
+		notify('removed library root')
+		show_library_menu()
+	elseif value:match('^remove%-favorite:') then
+		remove_value(library.favorites, value:sub(17))
+		save_json(config.library_path, library)
+		notify('removed favorite')
+		show_library_menu()
+	elseif value:match('^browse:') then
 		show_library_menu(value:sub(8))
 	elseif value:match('^play:') then
 		mp.commandv('loadfile', value:sub(6), 'replace')
