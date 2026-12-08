@@ -168,6 +168,11 @@ local config_defaults = {
 		audio_indicator = 0.5,
 		buffering_indicator = 0.3,
 		playlist_position = 0.8,
+		-- Adwisp interaction roles (override with opacity= in uosc.conf).
+		hover = 0.08,
+		selected = 0.16,
+		active = 0.22,
+		separator = 0.12,
 	},
 }
 config = {
@@ -284,9 +289,20 @@ function update_config()
 		return serialize_rgba(value).color
 	end))
 
-	-- Global color shorthands
+	-- Adwisp semantic roles. Existing uosc colors remain the fallback, while
+	-- users can override each role through the same color= option.
 	fg, bg = config.color.foreground, config.color.background
 	fgt, bgt = config.color.foreground_text, config.color.background_text
+	config.color.surface = config.color.surface or config.color.curtain or bg
+	config.color.surface_variant = config.color.surface_variant or bg
+	config.color.hover = config.color.hover or fg
+	config.color.selected = config.color.selected or fg
+	config.color.accent = config.color.accent or fg
+	config.color.accent_text = config.color.accent_text or bgt
+	config.color.destructive = config.color.destructive or config.color.error
+	config.color.destructive_text = config.color.destructive_text or bgt
+	config.color.muted = config.color.muted or fg
+	config.color.separator = config.color.separator or fg
 
 	-- Timeline step
 	do
