@@ -69,8 +69,8 @@ defaults = {
 
 	scale = 1,
 	scale_fullscreen = 1.3,
-	-- Open videos at native pixel size instead of fitting them to the window.
-	video_unscaled = true,
+	-- Fit the complete video frame inside the window by default.
+	video_unscaled = false,
 	font_scale = 1,
 	text_border = 1.2,
 	border_radius = 8,
@@ -643,8 +643,10 @@ end
 --[[ STATE HOOKS ]]
 
 mp.register_event('file-loaded', function()
-	-- Apply the configured default for each newly loaded file. Users can still
-	-- switch the current video size from Adwisp Video Settings.
+	-- Contain the complete frame by default: preserve aspect ratio and disable
+	-- overscan/cropping. Users can still choose another size mode in Video Settings.
+	mp.set_property('keepaspect', 'yes')
+	mp.set_property_number('panscan', 0)
 	mp.set_property('video-unscaled', options.video_unscaled and 'yes' or 'no')
 	local path = normalize_path(mp.get_property_native('path'))
 	itable_delete_value(state.history, path)
