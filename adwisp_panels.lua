@@ -319,7 +319,7 @@ mp.register_script_message('adwisp-panel-action', function(json)
 	elseif value:match('^video:') then
 		local prop = value:sub(7)
 		if prop == 'video-aspect-override' then
-			local choices = {'', '16:9', '4:3', '2.35:1'}
+			local choices = {'no', '16:9', '4:3', '2.35:1'}
 			local current = mp.get_property(prop) or ''
 			local next_index = 1
 			for index, choice in ipairs(choices) do
