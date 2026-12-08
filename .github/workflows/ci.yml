@@ -39,3 +39,5 @@ jobs:
 # CI validation rerun after the Lua root-path parser fix.
 
 # Re-run after the library parser and persistence fixes.
+
+# Trigger a fresh check after removing the duplicate feature-script tail.
