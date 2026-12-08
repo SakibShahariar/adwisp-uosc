@@ -96,7 +96,7 @@ uosc reads its script options from mpv's `script-opts/uosc.conf`. Create the dir
 - macOS: `~/Library/Application Support/mpv/script-opts/uosc.conf`
 - Windows: `%APPDATA%\mpv\script-opts\uosc.conf`
 
-The fork's default controls and dimensions are defined in `main.lua`. Colors are configurable through uosc's `color` option; the Adwisp source does not hard-code a GNOME or Matugen palette. Existing uosc colors remain valid, and Adwisp exposes optional semantic roles for a more coherent libadwaita-inspired appearance:
+The fork's default controls and dimensions are defined in `main.lua`. Videos open at **Original size (1:1)** by default instead of being fitted to the mpv window. In Video Settings, **Video size** cycles between Original size, Fit to window, and Downscale large only; **Scaler filter** independently controls the resampling algorithm. Set `video_unscaled=no` in `script-opts/uosc.conf` to restore fit-to-window as the default. Colors are configurable through uosc's `color` option; the Adwisp source does not hard-code a GNOME or Matugen palette. Existing uosc colors remain valid, and Adwisp exposes optional semantic roles for a more coherent libadwaita-inspired appearance:
 
 - `surface`, `surface_variant` — elevated menu and control surfaces.
 - `hover`, `selected`, `accent`, `accent_text` — interaction and primary-action states.
