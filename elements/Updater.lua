@@ -1,5 +1,8 @@
 local Element = require('elements/Element')
 local dots = {'.', '..', '...'}
+local adwisp_version = '0.1.0'
+local releases_api = 'https://api.github.com/repos/SakibShahariar/adwisp-uosc/releases/latest'
+local releases_page = 'https://github.com/SakibShahariar/adwisp-uosc/releases'
 
 local function cleanup_output(output)
 	return tostring(output):gsub('%c*\n%c*', '\n'):match('^[%s%c]*(.-)[%s%c]*$')
@@ -18,7 +21,7 @@ function Updater:init()
 
 	-- Buttons
 	self.check_button = {method = 'check', title = t('Check for updates')}
-	self.update_button = {method = 'update', title = t('Update uosc'), color = config.color.success}
+	self.update_button = {method = 'update', title = t('Update Adwisp'), color = config.color.success}
 	self.changelog_button = {method = 'open_changelog', title = t('Open changelog')}
 	self.close_button = {method = 'destroy', title = t('Close') .. ' (Esc)', color = config.color.error}
 	self.quit_button = {method = 'quit', title = t('Quit')}
@@ -81,7 +84,7 @@ end
 function Updater:open_changelog()
 	if self.state == 'pending' then return end
 
-	local url = 'https://github.com/tomasklaen/uosc/releases'
+	local url = releases_page
 
 	self:append_output('Opening URL: ' .. url)
 
@@ -98,7 +101,7 @@ function Updater:check()
 	self.state = 'pending'
 	self.title = t('Checking for updates') .. '...'
 
-	local url = 'https://api.github.com/repos/tomasklaen/uosc/releases/latest'
+	local url = releases_api
 	local headers = utils.format_json({
 		Accept = 'application/vnd.github+json',
 	})
@@ -112,12 +115,22 @@ function Updater:check()
 			return
 		end
 
-		release = utils.parse_json(type(response.body) == 'string' and response.body or '')
-		if response.status == 200 and type(release) == 'table' and type(release.tag_name) == 'string' then
-			self.update_available = config.version ~= release.tag_name
+		local release = utils.parse_json(type(response.body) == 'string' and response.body or '')
+		if response.status == 404 then
+			self.release = nil
+			self.update_available = false
+			self.state = 'done'
+			self.title = t('No Adwisp release has been published yet. Update manually from GitHub.')
+			self.buttons = {self.check_button, self.close_button}
+			self.selected_button_index = 1
+			self:append_output('No latest release exists at ' .. releases_api)
+		elseif response.status == 200 and type(release) == 'table' and type(release.tag_name) == 'string' then
+			self.release = release
+			local current_tag = release.tag_name:gsub('^v', '')
+			self.update_available = adwisp_version ~= current_tag
 			self:append_output('Response: 200 OK')
-			self:append_output('Current version: ' .. config.version)
-			self:append_output('Latest version: ' .. release.tag_name)
+			self:append_output('Current Adwisp version: ' .. adwisp_version)
+			self:append_output('Latest Adwisp version: ' .. release.tag_name)
 			if self.update_available then
 				self.state = 'upgrade'
 				self.title = t('Update available')
@@ -125,7 +138,7 @@ function Updater:check()
 				self.selected_button_index = 1
 			else
 				self.state = 'done'
-				self.title = t('Up to date')
+				self.title = t('Adwisp is up to date')
 			end
 		else
 			self:display_error('Response couldn\'t be parsed, is invalid, or not-OK status code.\nStatus: ' ..
@@ -138,79 +151,73 @@ end
 
 function Updater:update()
 	if self.state == 'pending' then return end
+	if not self.release or not self.update_available then
+		self:display_error('No verified Adwisp release is available to install.')
+		return
+	end
+
+	local asset_name = state.platform == 'windows'
+		and 'adwisp-install-windows.ps1' or 'adwisp-install-unix.sh'
+	local asset_url
+	for _, asset in ipairs(self.release.assets or {}) do
+		if asset.name == asset_name and type(asset.browser_download_url) == 'string' then
+			asset_url = asset.browser_download_url
+			break
+		end
+	end
+	local expected_prefix = 'https://github.com/SakibShahariar/adwisp-uosc/releases/download/'
+	if not asset_url or asset_url:sub(1, #expected_prefix) ~= expected_prefix then
+		self:display_error('This Adwisp release does not contain the required installer asset: ' .. asset_name)
+		return
+	end
+
 	self.state = 'pending'
-	self.title = t('Updating uosc')
+	self.title = t('Updating Adwisp')
 	self.output = nil
 	request_render()
 
 	local config_dir = mp.command_native({'expand-path', '~~/'})
-
 	local function handle_result(success, result, error)
-		if success and result and result.status == 0 then
+		result = result or {}
+		if success and result.status == 0 then
 			self.state = 'done'
-			self.title = t('uosc has been installed. Restart mpv for it to take effect.')
+			self.title = t('Adwisp has been installed. Restart mpv for it to take effect.')
 			self.buttons = {self.quit_button, self.close_button}
 			self.selected_button_index = 1
 		else
 			self.state = 'error'
-			self.title = t('An error has occurred.') .. ' ' .. t('See above for clues.')
+			self.title = t('Adwisp update failed. See output for details.')
 		end
-
-		local output = (result.stdout or '') .. '\n' .. (error or result.stderr or '')
-		if state.platform == 'darwin' then
-			output =
-				'Self-updater is known not to work on MacOS.\nIf you know about a solution, please make an issue and share it with us!.\n' ..
-				output
-		end
-		self:append_output(output)
-	end
-
-	local function update(args)
-		local env = utils.get_env_list()
-		env[#env + 1] = 'MPV_CONFIG_DIR=' .. config_dir
-
-		mp.command_native_async({
-			name = 'subprocess',
-			capture_stderr = true,
-			capture_stdout = true,
-			playback_only = false,
-			args = args,
-			env = env,
-		}, handle_result)
+		self:append_output((result.stdout or '') .. '\\n' .. (error or result.stderr or ''))
 	end
 
 	if state.platform == 'windows' then
-		local url = 'https://raw.githubusercontent.com/tomasklaen/uosc/HEAD/installers/windows.ps1'
-		update({'powershell', '-NoProfile', '-Command', 'irm ' .. url .. ' | iex'})
+		local command = "$p = Join-Path $env:TEMP 'adwisp-install.ps1'; " ..
+			"Invoke-WebRequest -UseBasicParsing -Uri '" .. asset_url .. "' -OutFile $p; & $p"
+		mp.command_native_async({
+			name = 'subprocess', capture_stderr = true, capture_stdout = true,
+			playback_only = false, args = {'powershell', '-NoProfile', '-Command', command},
+			env = utils.get_env_list(),
+		}, handle_result)
 	else
-		-- Detect missing dependencies. We can't just let the process run and
-		-- report an error, as on snap packages there's no error. Everything
-		-- either exits with 0, or no helpful output/error message.
 		local missing = {}
-
-		for _, name in ipairs({'curl', 'unzip'}) do
+		for _, name in ipairs({'curl', 'bash'}) do
 			local result = mp.command_native({
-				name = 'subprocess',
-				capture_stdout = true,
-				playback_only = false,
+				name = 'subprocess', capture_stdout = true, playback_only = false,
 				args = {'which', name},
 			})
-			local path = cleanup_output(result and result.stdout or '')
-			if path == '' then
-				missing[#missing + 1] = name
-			end
+			if cleanup_output(result and result.stdout or '') == '' then missing[#missing + 1] = name end
 		end
-
 		if #missing > 0 then
-			local stderr = 'Missing dependencies: ' .. table.concat(missing, ', ')
-			if config_dir:match('/snap/') then
-				stderr = stderr ..
-					'\nThis is a known error for mpv snap packages.\nYou can still update uosc by entering the Linux install command from uosc\'s readme into your terminal, it just can\'t be done this way.\nIf you know about a solution, please make an issue and share it with us!'
-			end
-			handle_result(false, {stderr = stderr})
+			handle_result(false, {stderr = 'Missing dependencies: ' .. table.concat(missing, ', ')})
 		else
-			local url = 'https://raw.githubusercontent.com/tomasklaen/uosc/HEAD/installers/unix.sh'
-			update({'/bin/bash', '-c', 'source <(curl -fsSL ' .. url .. ')'})
+			local command = 'curl -fsSL --proto =https --tlsv1.2 ' .. string.format('%q', asset_url) .. ' | /bin/bash'
+			local env = utils.get_env_list()
+			env[#env + 1] = 'MPV_CONFIG_DIR=' .. config_dir
+			mp.command_native_async({
+				name = 'subprocess', capture_stderr = true, capture_stdout = true,
+				playback_only = false, args = {'/bin/bash', '-c', command}, env = env,
+			}, handle_result)
 		end
 	end
 end
