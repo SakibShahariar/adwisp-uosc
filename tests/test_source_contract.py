@@ -150,6 +150,8 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("Hide secondary actions from the far right inward", CONTROLS)
         self.assertIn("Dynamic controls (currently the volume slider) shrink before being hidden.", CONTROLS)
         self.assertIn("preserve the primary play button", CONTROLS)
+        self.assertIn("reclaim the left group next", CONTROLS)
+        self.assertIn("for i = center_index - 1, 1, -1 do", CONTROLS)
 
     def test_playback_layout_integrates_title_and_volume(self):
         self.assertIn("top_bar_title = '${media-title}'", MAIN)
