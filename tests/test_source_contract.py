@@ -129,7 +129,7 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertNotIn("installed as `uosc.lua`", README)
         self.assertIn("scripts/uosc/main.lua", LEGACY_README)
         self.assertIn("libadwaita", LEGACY_README)
-        self.assertNotIn("main.lua` as a flat `uosc.lua`", LEGACY_README)
+        self.assertIn("Do not install `main.lua` as a flat `uosc.lua`", LEGACY_README)
 
 
 if __name__ == "__main__":
