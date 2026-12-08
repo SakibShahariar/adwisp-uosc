@@ -13,6 +13,7 @@ MENU = (ROOT / "elements" / "Menu.lua").read_text(encoding="utf-8")
 TOP_BAR = (ROOT / "elements" / "TopBar.lua").read_text(encoding="utf-8")
 TIMELINE = (ROOT / "elements" / "Timeline.lua").read_text(encoding="utf-8")
 VOLUME = (ROOT / "elements" / "Volume.lua").read_text(encoding="utf-8")
+ADWISP_VOLUME = (ROOT / "elements" / "AdwispVolume.lua").read_text(encoding="utf-8")
 
 
 class AdwispSourceContracts(unittest.TestCase):
@@ -86,11 +87,14 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("config.color.selected", MENU)
         self.assertIn("config.color.muted", MENU)
         self.assertIn("config.color.destructive", TOP_BAR)
+        self.assertIn("config.color.surface", TOP_BAR)
         self.assertNotIn("2311e8", TOP_BAR)
         self.assertIn("config.color.accent", TIMELINE)
         self.assertIn("config.color.surface_variant", TIMELINE)
         self.assertIn("config.color.accent", VOLUME)
         self.assertIn("config.color.surface_variant", VOLUME)
+        self.assertIn("config.color.accent", ADWISP_VOLUME)
+        self.assertIn("config.color.surface_variant", ADWISP_VOLUME)
 
     def test_documentation_covers_manual_install_and_checks(self):
         self.assertIn("Installation", README)
