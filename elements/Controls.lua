@@ -460,7 +460,7 @@ function Controls:update_dimensions()
 	-- Lay out the elements
 	local current_x = self.ax
 	local width_for_dynamics = available_width - statics_width
-	local empty_space_width = width_for_dynamics - max_dynamics_width
+	local empty_space_width = math.max(0, width_for_dynamics - max_dynamics_width)
 	local width_for_gaps = math.min(empty_space_width, size * gaps)
 	local individual_space_width = spaces > 0 and ((empty_space_width - width_for_gaps) / spaces) or 0
 
