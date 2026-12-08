@@ -4,7 +4,7 @@
 
 Adwisp renders through mpv's ASS overlay system; it does **not** embed native GTK widgets. Instead, it recreates libadwaita's design language in a lightweight, configurable player interface. Semantic color roles allow users to supply their own palette, including Matugen-generated colors.
 
-Alongside the visual redesign, Adwisp provides a transport-first control row, persistent headerbar, playback history, a local media library, and additional playback/settings panels.
+Alongside the visual redesign, Adwisp provides a transport-first control row, persistent headerbar, playback history, a local media library, and additional playback/settings panels. The track title lives in the header, while playback, volume, playlist and window actions share a compact bottom control row; the timeline remains a separate, full-width seek surface.
 
 The fork is currently based on **uosc 5.11.0**. The current Adwisp updater version identifier is **0.1.0**.
 
