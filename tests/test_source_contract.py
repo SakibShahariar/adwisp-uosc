@@ -150,7 +150,7 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("Hide secondary actions from the far right inward", CONTROLS)
         self.assertIn("Dynamic controls (currently the volume slider) shrink before being hidden.", CONTROLS)
         self.assertIn("preserve the primary play button", CONTROLS)
-        self.assertIn("reclaim the left group", CONTROLS)
+        self.assertIn("right group has already yielded its secondary actions", CONTROLS)
         self.assertIn("for i = center_index - 1, 1, -1 do", CONTROLS)
 
     def test_playback_layout_integrates_title_and_volume(self):
