@@ -197,6 +197,11 @@ local function notify(text)
 	end)
 end
 
+local function check_set(result, property)
+	if not result then notify('mpv could not apply ' .. property) end
+	return result
+end
+
 --[[ ACTIONS ]]
 local function run_menu(name)
 	if name == 'uosc/menu-blurred' then
@@ -263,24 +268,24 @@ mp.register_script_message('adwisp-panel-action', function(json)
 				break
 			end
 		end
-		mp.set_property_number('speed', presets[next_index])
+		check_set(mp.set_property_number('speed', presets[next_index]), 'playback speed')
 		show_playback_settings()
 	elseif value == 'ab-loop' then
 		local a = tonumber(mp.get_property('ab-loop-a'))
 		local b = tonumber(mp.get_property('ab-loop-b'))
 		local position = num(mp.get_property_native('time-pos'), 0)
 		if not a then
-			mp.set_property_number('ab-loop-a', position)
+			check_set(mp.set_property_number('ab-loop-a', position), 'A-B loop start')
 		elseif not b then
-			mp.set_property_number('ab-loop-b', position)
+			check_set(mp.set_property_number('ab-loop-b', position), 'A-B loop end')
 		else
-			mp.set_property('ab-loop-a', 'no')
-			mp.set_property('ab-loop-b', 'no')
+			check_set(mp.set_property('ab-loop-a', 'no'), 'A-B loop')
+			check_set(mp.set_property('ab-loop-b', 'no'), 'A-B loop')
 		end
 		show_playback_settings()
 	elseif value == 'repeat' then
 		local loop = mp.get_property('loop-file') or 'no'
-		mp.set_property('loop-file', loop == 'no' and 'inf' or 'no')
+		check_set(mp.set_property('loop-file', loop == 'no' and 'inf' or 'no'), 'repeat mode')
 		show_playback_settings()
 	elseif value == 'hwdec' then
 		local modes = {'auto', 'no', 'auto-safe', 'auto-copy'}
@@ -289,10 +294,10 @@ mp.register_script_message('adwisp-panel-action', function(json)
 		for index, mode in ipairs(modes) do
 			if mode == current then next_index = index % #modes + 1 break end
 		end
-		mp.set_property('hwdec', modes[next_index])
+		check_set(mp.set_property('hwdec', modes[next_index]), 'hardware decoding')
 		show_playback_settings()
 	elseif value == 'deinterlace' then
-		mp.set_property_native('deinterlace', mp.get_property_native('deinterlace') ~= true)
+		check_set(mp.set_property_native('deinterlace', mp.get_property_native('deinterlace') ~= true), 'deinterlace')
 		show_playback_settings()
 	elseif value == 'remove-playlist' then
 		local count = num(mp.get_property_native('playlist-count'), 0)
@@ -323,12 +328,12 @@ mp.register_script_message('adwisp-panel-action', function(json)
 		local prop, amount = value:match('^video%-adjust:([^:]+):(.+)$')
 		if prop and amount then
 			if amount == 'reset' then
-				mp.set_property_number(prop, 0)
+				check_set(mp.set_property_number(prop, 0), prop)
 			else
 				local step = tonumber(amount)
 				local current = num(mp.get_property_native(prop), 0)
 				local limit = prop == 'video-zoom' and 4 or 100
-				if step then mp.set_property_number(prop, math.max(-limit, math.min(limit, current + step))) end
+				if step then check_set(mp.set_property_number(prop, math.max(-limit, math.min(limit, current + step))), prop) end
 			end
 		end
 		show_video_settings()
@@ -341,7 +346,7 @@ mp.register_script_message('adwisp-panel-action', function(json)
 			for index, choice in ipairs(choices) do
 				if choice == current then next_index = index % #choices + 1 break end
 			end
-			mp.set_property(prop, choices[next_index])
+			check_set(mp.set_property(prop, choices[next_index]), prop)
 		elseif prop == 'scale' then
 			local choices = {'bilinear', 'bicubic', 'spline36', 'lanczos'}
 			local current = mp.get_property(prop) or 'bilinear'
@@ -349,9 +354,9 @@ mp.register_script_message('adwisp-panel-action', function(json)
 			for index, choice in ipairs(choices) do
 				if choice == current then next_index = index % #choices + 1 break end
 			end
-			mp.set_property(prop, choices[next_index])
+			check_set(mp.set_property(prop, choices[next_index]), prop)
 		elseif prop == 'deinterlace' then
-			mp.set_property_native(prop, mp.get_property_native(prop) ~= true)
+			check_set(mp.set_property_native(prop, mp.get_property_native(prop) ~= true), prop)
 		end
 		show_video_settings()
 	elseif value:match('^uosc/') or value:match('^audio%-') or value:match('^subtitle%-') then
