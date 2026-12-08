@@ -19,7 +19,7 @@ require('lib/std')
 defaults = {
 	timeline_style = 'line',
 	timeline_line_width = 2,
-	timeline_size = 40,
+	timeline_size = 28,
 	progress = 'always',
 	progress_size = 2,
 	progress_line_width = 20,
@@ -31,8 +31,8 @@ defaults = {
 	-- Adwisp fork: transport-first control row matching the demo mockup.
 	controls =
 	'<video,audio>subtitles,<has_many_audio>audio,space,prev,play-pause,next,space,volume,playlist,fullscreen,settings',
-	controls_size = 32,
-	controls_margin = 8,
+	controls_size = 28,
+	controls_margin = 6,
 	controls_spacing = 2,
 	controls_persistency = 'video',
 
@@ -52,7 +52,7 @@ defaults = {
 	menu_type_to_search = true,
 
 	top_bar = 'always',
-	top_bar_size = 40,
+	top_bar_size = 36,
 	top_bar_persistency = 'video',
 	top_bar_controls = 'right',
 	top_bar_title = '${media-title}',
@@ -66,7 +66,7 @@ defaults = {
 	shuffle = false,
 
 	scale = 1,
-	scale_fullscreen = 1.3,
+	scale_fullscreen = 1.15,
 	-- Fit the complete video frame inside the window by default.
 	video_unscaled = false,
 	font_scale = 1,
