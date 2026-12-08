@@ -37,3 +37,5 @@ jobs:
         run: python -m unittest discover -s tests -v
 
 # CI validation rerun after the Lua root-path parser fix.
+
+# Re-run after the library parser and persistence fixes.
