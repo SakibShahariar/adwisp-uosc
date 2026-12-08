@@ -118,6 +118,16 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("script-opts/uosc.conf", README)
         self.assertIn("python3 -m unittest discover", README)
 
+    def test_videos_default_to_original_size_with_manual_modes(self):
+        self.assertIn("video_unscaled = true", MAIN)
+        self.assertIn("mp.set_property('video-unscaled', options.video_unscaled and 'yes' or 'no')", MAIN)
+        self.assertIn("setting('Video size', 'video-unscaled'", PANELS)
+        self.assertIn("setting('Scaler filter', 'scale'", PANELS)
+        self.assertIn("Original size", PANELS)
+        self.assertIn("Fit to window", PANELS)
+        self.assertIn("Downscale large only", PANELS)
+        self.assertIn("local choices = {'yes', 'no', 'downscale-big'}", PANELS)
+
     def test_documentation_uses_directory_install_layout(self):
         # A flat uosc.lua breaks relative requires such as lib/std in mpv.
         self.assertIn('"$MPV_SCRIPTS/uosc/main.lua"', README)
