@@ -98,6 +98,11 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("config.opacity.pressed", BUTTON)
         self.assertIn("pressed = 0.18", MAIN)
 
+    def test_inline_volume_has_hover_feedback(self):
+        self.assertIn("get_point_to_rectangle_proximity(cursor, icon_rect)", ADWISP_VOLUME)
+        self.assertIn("ass:tooltip(icon_rect", ADWISP_VOLUME)
+        self.assertIn("config.opacity.hover", ADWISP_VOLUME)
+
     def test_noncurrent_menu_surface_stays_readable(self):
         self.assertIn("submenu = 0.6", MAIN)
         self.assertIn("math.max(menu_opacity, 0.85)", MENU)

@@ -40,14 +40,29 @@ function AdwispVolume:render()
 	-- Clicking the icon toggles mute; the adjacent slider adjusts volume.
 	local icon_rect = {ax = self.ax, ay = self.ay, bx = self.ax + self.icon_size, by = self.by}
 	cursor:zone('primary_down', icon_rect, function() mp.commandv('cycle', 'mute') end)
+	local track_ax = self.ax + self.icon_size + round(8 * state.scale)
+	local track_bx = math.min(self.bx, track_ax + self.track_width)
+	local h = math.max(2, round(3 * state.scale))
+	local rect = {ax = track_ax - h, ay = self.ay, bx = track_bx + h, by = self.by}
+
+	-- Hover feedback matching the standard buttons: subtle pill behind the
+	-- whole control, brighter icon, and tooltips naming the actual actions.
+	local is_hover = self.proximity_raw == 0
+	local icon_hover = is_hover and get_point_to_rectangle_proximity(cursor, icon_rect) == 0
+	local track_hover = is_hover and get_point_to_rectangle_proximity(cursor, rect) == 0
+	if is_hover then
+		ass:rect(self.ax, self.ay, self.bx, self.by, {
+			color = config.color.hover, opacity = visibility * config.opacity.hover,
+			radius = state.radius,
+		})
+	end
 	ass:icon(icon_x, track_y, self.icon_size, muted and 'volume_off' or 'volume_up', {
+		-- Keep the light foreground on hover like standard buttons; the dark
+		-- foreground_text color would vanish against the hover pill.
 		color = fg, opacity = visibility,
 	})
 
 	-- Track
-	local track_ax = self.ax + self.icon_size + round(8 * state.scale)
-	local track_bx = math.min(self.bx, track_ax + self.track_width)
-	local h = math.max(2, round(3 * state.scale))
 	ass:rect(track_ax, track_y - h / 2, track_bx, track_y + h / 2, {
 		color = config.color.surface_variant, opacity = visibility, radius = h / 2,
 	})
@@ -56,13 +71,19 @@ function AdwispVolume:render()
 		ass:rect(track_ax, track_y - h / 2, fill_bx, track_y + h / 2, {
 			color = config.color.accent, opacity = visibility, radius = h / 2,
 		})
-		ass:rect(fill_bx - h, track_y - h, fill_bx + h, track_y + h, {
-			color = config.color.accent_text, opacity = visibility, radius = h,
+		local knob_r = track_hover and h * 1.4 or h
+		ass:rect(fill_bx - knob_r, track_y - knob_r, fill_bx + knob_r, track_y + knob_r, {
+			color = config.color.accent_text, opacity = visibility, radius = knob_r,
 		})
 	end
 
+	if icon_hover then
+		ass:tooltip(icon_rect, muted and 'Unmute' or 'Mute')
+	elseif track_hover then
+		ass:tooltip(rect, 'Volume')
+	end
+
 	-- Click/drag zones
-	local rect = {ax = track_ax - h, ay = self.ay, bx = track_bx + h, by = self.by}
 	cursor:zone('primary_down', rect, function()
 		local x = cursor.x
 		local f = math.max(0, math.min(1, (x - track_ax) / math.max(1, track_bx - track_ax)))
