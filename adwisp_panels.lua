@@ -62,13 +62,10 @@ local function show_main_menu()
 				title = 'Subtitles', icon = 'subtitles',
 				items = {
 					{title = 'Subtitle tracks', icon = 'subtitles', value = 'subtitle-menu'},
-					{title = 'Subtitle settings', icon = 'settings', value = 'subtitle-settings'},
 				},
 			},
 			{title = 'Video', icon = 'theaters', value = 'video-settings'},
 			{title = 'Tools', icon = 'build', value = 'settings'},
-			{title = 'View', icon = 'visibility', value = 'view-menu'},
-			{title = 'Help', icon = 'help', value = 'help-menu'},
 		},
 	})
 end
@@ -85,12 +82,10 @@ local function show_quick_menu()
 				title = mp.get_property_native('pause') and 'Play' or 'Pause',
 				hint = 'Space', icon = 'play_arrow', value = 'pause',
 			},
-			{title = 'Add to playlist', hint = '>', icon = 'add', value = 'add-playlist'},
 			{title = 'Remove from playlist', hint = 'Del', icon = 'close', value = 'remove-playlist'},
 			{separator = true, selectable = false, value = 'ignore'},
 			{title = 'Properties', hint = 'I', icon = 'info', value = 'properties'},
 			{title = 'Open file location', hint = 'Ctrl+O', icon = 'folder_open', value = 'file-location'},
-			{title = 'Set as wallpaper', icon = 'wallpaper', value = 'wallpaper'},
 			{title = 'Show info', hint = 'Tab', icon = 'help', value = 'show-info'},
 		},
 	})
@@ -151,13 +146,11 @@ local function show_settings()
 		footnote = 'Everything you need, in one place',
 		callback = callback(),
 		items = {
-			{title = 'General', icon = 'settings', active = true, value = 'settings-general'},
+			{title = 'Adwisp preferences', icon = 'settings', active = true, value = 'preferences'},
 			{title = 'Playback', icon = 'play_arrow', value = 'playback-settings'},
 			{title = 'Audio', icon = 'graphic_eq', value = 'audio-menu'},
 			{title = 'Subtitles', icon = 'subtitles', value = 'subtitle-menu'},
 			{title = 'Video', icon = 'theaters', value = 'video-settings'},
-			{title = 'Interface', icon = 'widgets', value = 'interface-settings'},
-			{title = 'Shortcuts', icon = 'keyboard', value = 'shortcuts'},
 		},
 	})
 end
@@ -205,6 +198,8 @@ local function run_menu(name)
 		mp.commandv('script-binding', 'uosc/audio-device')
 	elseif name == 'uosc/open-file' or name == 'open-file' then
 		mp.commandv('script-binding', 'uosc/open-file')
+	elseif name == 'subtitle-settings' then
+		mp.commandv('script-binding', 'uosc/subtitles')
 	else
 		mp.commandv('script-binding', name)
 	end
@@ -246,13 +241,31 @@ mp.register_script_message('adwisp-panel-action', function(json)
 		show_settings()
 	elseif value == 'seek-preview' then
 		show_seek_preview()
-	elseif value == 'add-playlist' then
-		mp.commandv('script-message-to', 'uosc', 'open-menu', utils.format_json({
-			type = 'adwisp-add', title = 'Add to playlist', footnote = 'Paste a path or URL',
-			callback = callback(), items = {{title = 'Paste path…', icon = 'content_paste', value = 'noop'}},
-		}))
-	elseif value == 'properties' or value == 'show-info' then
-		mp.commandv('script-binding', 'uosc/keybinds')
+	elseif value == 'remove-playlist' then
+		local count = num(mp.get_property_native('playlist-count'), 0)
+		if count > 0 then
+			mp.commandv('playlist-remove', 'current')
+		else
+			notify('playlist is empty')
+		end
+	elseif value == 'properties' then
+		local path = mp.get_property('path') or 'No file loaded'
+		local title = mp.get_property('media-title') or ''
+		local duration = num(mp.get_property_native('duration'), 0)
+		local video = mp.get_property_native('video-params') or {}
+		local dimensions = type(video) == 'table' and video.w and video.h
+			and (tostring(video.w) .. ' × ' .. tostring(video.h)) or 'Unknown'
+		local details = table.concat({
+			'File: ' .. path,
+			'Title: ' .. title,
+			'Duration: ' .. string.format('%.0f seconds', duration),
+			'Resolution: ' .. dimensions,
+		}, '\\n')
+		mp.commandv('show-text', details, 7000)
+	elseif value == 'show-info' then
+		mp.commandv('script-binding', 'stats/display-stats-toggle')
+	elseif value == 'preferences' then
+		mp.commandv('script-message', 'adwisp-preferences')
 	elseif value == 'file-location' then
 		local path = mp.get_property_native('path') or ''
 		if path ~= '' then mp.commandv('run', 'xdg-open', utils.split_path(path)) end
