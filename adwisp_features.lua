@@ -183,7 +183,11 @@ local function current_file_directory()
 	if type(path) ~= 'string' or path == '' or path:match('^%a[%w+.-]*://') then return nil end
 	local directory = path:match('^(.*)[/\\\\][^/\\\\]+$')
 	if directory == '' and path:sub(1, 1) == '/' then return '/' end
-	if directory and directory:match('^%a:
+	if directory and directory:match('^%a:$') then directory = directory .. '\\' end
+	if not directory then return nil end
+	local info = utils.file_info(directory)
+	return info and info.is_dir and directory or nil
+end
 
 local function show_library_menu(path)
 	path = path or ''
