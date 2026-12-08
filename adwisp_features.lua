@@ -428,7 +428,7 @@ mp.register_script_message('adwisp-preferences', show_preferences_menu)
 
 mp.add_key_binding('CTRL+ALT+F3', 'adwisp-recent-menu', show_recent_menu)
 mp.add_key_binding('CTRL+ALT+F2', 'adwisp-library-menu', function() show_library_menu() end)
-mp.add_key_binding('CTRL+ALT+F4', 'adwisp-preferences-menu', show_preferences_menu)
+mp.add_key_binding('CTRL+ALT+F5', 'adwisp-preferences-menu', show_preferences_menu)
 mp.add_key_binding('CTRL+ALT+HOME', 'adwisp-image-fit', fit_image)
 mp.add_key_binding('CTRL+ALT+KP_ADD', 'adwisp-image-zoom-in', function() change_zoom(0.25) end)
 mp.add_key_binding('CTRL+ALT+KP_SUBTRACT', 'adwisp-image-zoom-out', function() change_zoom(-0.25) end)

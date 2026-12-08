@@ -72,7 +72,8 @@ The panel scripts register these defaults:
 | `Right mouse button` | Open quick actions |
 | `Ctrl+Alt+F2` | Open video library |
 | `Ctrl+Alt+F3` | Open recent history |
-| `Ctrl+Alt+F4` | Open Adwisp preferences |
+| `Ctrl+Alt+F4` | Open settings panel |
+| `Ctrl+Alt+F5` | Open Adwisp preferences |
 | `Ctrl+Alt+F6` | Open playback settings |
 | `Ctrl+Alt+F7` | Open video settings |
 

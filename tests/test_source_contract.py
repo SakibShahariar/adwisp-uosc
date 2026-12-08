@@ -22,6 +22,10 @@ class AdwispSourceContracts(unittest.TestCase):
             self.assertIn(action, FEATURES)
         self.assertIn("value:sub(17)", FEATURES)
 
+    def test_adwisp_shortcuts_do_not_conflict(self):
+        self.assertIn("mp.add_key_binding('CTRL+ALT+F4', 'adwisp-settings'", PANELS)
+        self.assertIn("mp.add_key_binding('CTRL+ALT+F5', 'adwisp-preferences-menu'", FEATURES)
+
     def test_history_has_periodic_and_shutdown_persistence(self):
         self.assertIn("mp.add_periodic_timer(15", FEATURES)
         self.assertIn("mp.register_event('shutdown'", FEATURES)
