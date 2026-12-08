@@ -15,6 +15,7 @@ TOP_BAR = (ROOT / "elements" / "TopBar.lua").read_text(encoding="utf-8")
 TIMELINE = (ROOT / "elements" / "Timeline.lua").read_text(encoding="utf-8")
 VOLUME = (ROOT / "elements" / "Volume.lua").read_text(encoding="utf-8")
 ADWISP_VOLUME = (ROOT / "elements" / "AdwispVolume.lua").read_text(encoding="utf-8")
+CONTROLS = (ROOT / "elements" / "Controls.lua").read_text(encoding="utf-8")
 SPEED = (ROOT / "elements" / "Speed.lua").read_text(encoding="utf-8")
 MEDIA_INFO = (ROOT / "elements" / "MediaInfo.lua").read_text(encoding="utf-8")
 PAUSE_INDICATOR = (ROOT / "elements" / "PauseIndicator.lua").read_text(encoding="utf-8")
@@ -136,6 +137,13 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("text_width(truncated .. '…', opts)", TOP_BAR)
         self.assertIn("local byte = truncated:byte(index)", TOP_BAR)
         self.assertNotIn("max_chars = math.max(6", TOP_BAR)
+
+    def test_primary_transport_is_centered_and_secondary_controls_are_right_aligned(self):
+        self.assertIn("center,prev,play-primary,next,space,volume", MAIN)
+        self.assertIn("control.sizing = 'center'", CONTROLS)
+        self.assertIn("current_x = round((self.ax + self.bx - center_group_width) / 2)", CONTROLS)
+        self.assertIn("(self.bx - right_group_width) - current_x", CONTROLS)
+        self.assertIn("controls=center,prev,play-primary,next,space,volume", (ROOT.parent / "dotfiles" / "matugen" / ".config" / "matugen" / "templates" / "mpv-uosc.conf").read_text(encoding="utf-8")) if (ROOT.parent / "dotfiles" / "matugen" / ".config" / "matugen" / "templates" / "mpv-uosc.conf").exists() else None
 
     def test_playback_layout_integrates_title_and_volume(self):
         self.assertIn("top_bar_title = '${media-title}'", MAIN)
