@@ -14,7 +14,7 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("pcall(utils.readdir, path)", FEATURES)
         self.assertNotIn("utils.readdir, path, 'files'", FEATURES)
         for extension in ("mp4", "mkv", "webm", "mov", "m4v", "mp3", "flac", "ogg"):
-            self.assertRegex(FEATURES, rf"\b{extension}\s*=\\s*true")
+            self.assertRegex(FEATURES, rf"\b{extension}\s*=\s*true")
 
     def test_library_mutations_are_reachable(self):
         for action in ("add-current-root", "favorite-current", "favorite-toggle:",
