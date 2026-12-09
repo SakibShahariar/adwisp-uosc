@@ -65,7 +65,6 @@ local function show_main_menu()
 				},
 			},
 			{title = 'Video', icon = 'theaters', value = 'video-settings'},
-			{title = 'Tools', icon = 'build', value = 'settings'},
 		},
 	})
 end
@@ -238,8 +237,6 @@ mp.register_script_message('adwisp-panel-action', function(json)
 		show_playback_settings()
 	elseif value == 'video-settings' then
 		show_video_settings()
-	elseif value == 'settings' then
-		show_settings()
 	elseif value == 'seek-preview' then
 		show_seek_preview()
 	elseif value == 'speed' then
