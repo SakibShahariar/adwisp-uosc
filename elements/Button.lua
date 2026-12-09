@@ -59,13 +59,25 @@ function Button:render()
 	local is_hover = self.proximity_raw == 0
 	local interactive_hover = is_hover and is_clickable
 	local interactive_pressed = self.pressed and is_clickable
-	local foreground = self.active and fgt or self.foreground
-	local background = self.active and config.color.selected
-		or (interactive_pressed and (config.color.pressed or config.color.selected)
-			or (interactive_hover and config.color.hover or self.background))
-	local background_opacity = self.active and config.opacity.active
-		or (interactive_pressed and (config.opacity.pressed or config.opacity.active)
-			or (interactive_hover and config.opacity.hover or config.opacity.controls))
+	-- Interaction feedback takes precedence over the persistent selected state.
+	-- This keeps an active button's hover/pressed appearance identical to every
+	-- other toolbar button; selection returns when the pointer leaves.
+	local foreground = self.active and not interactive_hover and not interactive_pressed
+		and fgt or self.foreground
+	local background, background_opacity
+	if interactive_pressed then
+		background = config.color.pressed or config.color.selected
+		background_opacity = config.opacity.pressed or config.opacity.active
+	elseif interactive_hover then
+		background = config.color.hover
+		background_opacity = config.opacity.hover
+	elseif self.active then
+		background = config.color.selected
+		background_opacity = config.opacity.active
+	else
+		background = self.background
+		background_opacity = config.opacity.controls
+	end
 
 	-- Primary actions use the configurable Adwisp accent role.
 	if self.primary then
@@ -90,15 +102,6 @@ function Button:render()
 			color = background,
 			radius = state.radius,
 			opacity = visibility * background_opacity,
-		})
-	end
-	-- Active/selected buttons retain their selected surface, but still receive
-	-- a distinct hover overlay instead of appearing like a different button.
-	if self.active and interactive_hover then
-		ass:rect(self.ax, self.ay, self.bx, self.by, {
-			color = config.color.hover,
-			radius = state.radius,
-			opacity = visibility * config.opacity.hover,
 		})
 	end
 
