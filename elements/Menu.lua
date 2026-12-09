@@ -1819,8 +1819,11 @@ function Menu:render()
 							radius = state.radius,
 						})
 					end
-					ass:icon(rect.bx - close_size / 2, rect.cy, close_size, 'close', {
-						color = close_hovered and fgt or bgt,
+					-- Center the glyph inside the clickable area, not against
+					-- the menu's outer edge. Keep a stable high-contrast foreground
+					-- so the hover surface never darkens the close icon.
+					ass:icon(close_rect.ax + close_hit_size / 2, rect.cy, close_size, 'close', {
+						color = fg,
 						opacity = menu_opacity,
 					})
 				end
