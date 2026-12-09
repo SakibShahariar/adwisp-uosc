@@ -256,7 +256,7 @@ class AdwispSourceContracts(unittest.TestCase):
     def test_primary_transport_is_centered_and_secondary_controls_are_right_aligned(self):
         self.assertIn("volume,gap:0.55,loop-file,loop-playlist,center,prev,play-primary,next,space,gap:0.55", MAIN)
         self.assertIn("gap:0.55,<video>subtitles,<has_many_audio>audio,gap:0.55,playlist", MAIN)
-        self.assertIn("playlist,fullscreen,settings", MAIN)
+        self.assertIn("playlist,<!fullscreen>fullscreen,settings", MAIN)
         self.assertIn("control.sizing = 'center'", CONTROLS)
         self.assertIn("current_x = round((self.ax + self.bx - center_group_width) / 2)", CONTROLS)
         self.assertIn("(self.bx - right_group_width) - current_x", CONTROLS)
@@ -275,7 +275,7 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("elseif kind == 'volume' then", (ROOT / "elements" / "Controls.lua").read_text(encoding="utf-8"))
         self.assertIn("volume,gap:0.55,loop-file,loop-playlist,center,prev,play-primary,next,space", MAIN)
         self.assertIn("loop-file,loop-playlist", MAIN)
-        self.assertIn("playlist,fullscreen,settings", MAIN)
+        self.assertIn("playlist,<!fullscreen>fullscreen,settings", MAIN)
         self.assertNotIn("space,prev,play-pause,next,space,volume", MAIN)
         self.assertIn("cursor:zone('wheel_up', rect", ADWISP_VOLUME)
 
