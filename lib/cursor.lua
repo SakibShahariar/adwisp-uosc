@@ -29,6 +29,7 @@ local cursor = {
 		wheel = 0,
 	},
 	is_dragging_prevented = false,
+	primary_pressed = false,
 	event_forward_map = {
 		primary_down = 'MBTN_LEFT',
 		primary_up = 'MBTN_LEFT',
@@ -159,6 +160,11 @@ end
 ---@param shortcut? Shortcut
 function cursor:trigger(event, shortcut)
 	local forward, zone_handled = true, false
+	if event == 'primary_down' then
+		self.primary_pressed = true
+	elseif event == 'primary_up' then
+		self.primary_pressed = false
+	end
 
 	-- Call raw event handlers.
 	local zone = self:find_zone(event)
@@ -373,8 +379,11 @@ end
 function cursor:leave() self:move(math.huge, math.huge) end
 
 function cursor:is_autohide_allowed()
+	-- Clickable zones prevent mpv window dragging, but merely hovering them
+	-- must not disable overlay auto-hide. Keep the overlay alive only during
+	-- an actual pointer press/drag or while a menu is open.
 	return options.autohide and (not self.autohide_fs_only or state.fullscreen)
-		and not self.is_dragging_prevented
+		and not self.primary_pressed
 		and not Menu:is_open()
 end
 mp.observe_property('cursor-autohide-fs-only', 'bool', function(_, val) cursor.autohide_fs_only = val end)
