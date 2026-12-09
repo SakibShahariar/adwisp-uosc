@@ -1,5 +1,5 @@
 -- Adwisp fork: demo-mockup panels rendered through uosc's menu system.
--- Panels: top/context menu, right-click quick menu, playback settings,
+-- Panels: main menu, playback settings,
 -- video settings, main settings, seek preview info, and notifications.
 
 local mp = require('mp')
@@ -66,27 +66,6 @@ local function show_main_menu()
 			},
 			{title = 'Video', icon = 'theaters', value = 'video-settings'},
 			{title = 'Tools', icon = 'build', value = 'settings'},
-		},
-	})
-end
-
---[[ RIGHT CLICK QUICK MENU ]]
-local function show_quick_menu()
-	open({
-		type = 'adwisp-quick',
-		title = 'Quick actions',
-		footnote = 'Enter select  ·  Esc close',
-		callback = callback(),
-		items = {
-			{
-				title = mp.get_property_native('pause') and 'Play' or 'Pause',
-				hint = 'Space', icon = 'play_arrow', value = 'pause',
-			},
-			{title = 'Remove from playlist', hint = 'Del', icon = 'close', value = 'remove-playlist'},
-			{separator = true, selectable = false, value = 'ignore'},
-			{title = 'Properties', hint = 'I', icon = 'info', value = 'properties'},
-			{title = 'Open file location', hint = 'Ctrl+O', icon = 'folder_open', value = 'file-location'},
-			{title = 'Show info', hint = 'Tab', icon = 'help', value = 'show-info'},
 		},
 	})
 end
@@ -255,8 +234,6 @@ mp.register_script_message('adwisp-panel-action', function(json)
 		mp.commandv('script-message', 'adwisp-library')
 	elseif value == 'main-menu' then
 		show_main_menu()
-	elseif value == 'quick-menu' then
-		show_quick_menu()
 	elseif value == 'playback-settings' then
 		show_playback_settings()
 	elseif value == 'video-settings' then
@@ -383,7 +360,6 @@ mp.register_script_message('adwisp-panel-action', function(json)
 end)
 
 mp.register_script_message('adwisp-main-menu', show_main_menu)
-mp.register_script_message('adwisp-quick-menu', show_quick_menu)
 mp.register_script_message('adwisp-playback-settings', show_playback_settings)
 mp.register_script_message('adwisp-video-settings', show_video_settings)
 mp.register_script_message('adwisp-settings', show_settings)
@@ -391,7 +367,6 @@ mp.register_script_message('adwisp-seek-preview', show_seek_preview)
 mp.register_script_message('adwisp-notify', function(text) notify(text or '') end)
 
 mp.add_key_binding('CTRL+ALT+M', 'adwisp-main-menu', show_main_menu)
-mp.add_key_binding('MBTN_RIGHT', 'adwisp-quick-menu', show_quick_menu)
 mp.add_key_binding('CTRL+ALT+F4', 'adwisp-settings', show_settings)
 mp.add_key_binding('CTRL+ALT+F6', 'adwisp-playback-settings', show_playback_settings)
 mp.add_key_binding('CTRL+ALT+F7', 'adwisp-video-settings', show_video_settings)
