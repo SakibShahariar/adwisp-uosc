@@ -75,6 +75,8 @@ Restart mpv after installation. The Adwisp feature and panel scripts are loaded 
 
 ## Key bindings
 
+The toolbar hamburger opens the Adwisp main navigation menu; the gear button opens Adwisp Settings directly. These are the two dedicated entry points, so settings are not duplicated in the main menu.
+
 The panel scripts register these defaults:
 
 | Binding | Action |
