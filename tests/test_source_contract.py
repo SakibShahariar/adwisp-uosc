@@ -99,7 +99,7 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("cursor:on('primary_up', self._release_pressed)", BUTTON)
         self.assertIn("self.pressed = true", BUTTON)
         self.assertIn("config.opacity.pressed", BUTTON)
-        self.assertIn("pressed = 0.18", MAIN)
+        self.assertIn("pressed = 0.30", MAIN)
 
     def test_accent_text_fallback_pairs_with_accent_fill(self):
         # accent falls back to fg, whose paired text color is fgt (not bgt).
