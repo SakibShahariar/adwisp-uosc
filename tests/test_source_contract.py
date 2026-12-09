@@ -136,6 +136,13 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("ass:tooltip(icon_rect", ADWISP_VOLUME)
         self.assertIn("config.opacity.hover", ADWISP_VOLUME)
 
+    def test_menu_hover_is_distinct_from_keyboard_selection_and_active_state(self):
+        self.assertIn("local is_hovered = is_current and self.mouse_nav", MENU)
+        self.assertIn("highlight_color, highlight_opacity = config.color.hover, config.opacity.hover", MENU)
+        self.assertIn("highlight_color, highlight_opacity = config.color.selected, config.opacity.selected", MENU)
+        self.assertIn("highlight_color, highlight_opacity = config.color.accent, config.opacity.active", MENU)
+        self.assertIn("Pointer hover is distinct from keyboard selection", MENU)
+
     def test_noncurrent_menu_surface_stays_readable(self):
         self.assertIn("submenu = 0.6", MAIN)
         self.assertIn("math.max(menu_opacity, 0.85)", MENU)
