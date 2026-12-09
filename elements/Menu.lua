@@ -1449,12 +1449,13 @@ function Menu:render()
 				bx = menu_rect.bx + (item.items and self.gap or -self.padding), -- to bridge the gap with cursor
 				by = math.min(item_ay + self.scroll_step, menu_rect.by),
 			}
-
-			-- Select hovered item
-			if is_current and self.mouse_nav and item.selectable ~= false
-				-- Do not select items if cursor is moving towards a submenu
+			local is_hovered = is_current and self.mouse_nav and item.selectable ~= false
 				and (not submenu_rect or not cursor:direction_to_rectangle_distance(submenu_rect))
-				and (submenu_is_hovered or get_point_to_rectangle_proximity(cursor, item_rect_hitbox) == 0) then
+				and (submenu_is_hovered or get_point_to_rectangle_proximity(cursor, item_rect_hitbox) == 0)
+
+			-- Pointer hover is distinct from keyboard selection. This lets the
+			-- hover surface remain obvious without stacking two translucent fills.
+			if is_hovered then
 				menu.selected_index = index
 				if not is_selected then
 					is_selected = true
@@ -1485,14 +1486,21 @@ function Menu:render()
 				})
 			end
 
-			-- Background
-			local highlight_opacity = (item.active and config.opacity.active or 0)
-				+ (is_selected and config.opacity.selected or 0)
-			if highlight_opacity > 0 then
+			-- Background: active, pointer-hover, and keyboard-selected states
+			-- are mutually exclusive so their surfaces never over-composite.
+			local highlight_color, highlight_opacity
+			if item.active then
+				highlight_color, highlight_opacity = config.color.accent, config.opacity.active
+			elseif is_hovered then
+				highlight_color, highlight_opacity = config.color.hover, config.opacity.hover
+			elseif is_selected then
+				highlight_color, highlight_opacity = config.color.selected, config.opacity.selected
+			end
+			if highlight_opacity and highlight_opacity > 0 then
 				ass:rect(ax + self.padding, item_ay, bx - self.padding, item_by, {
 					radius = state.radius,
-					color = item.active and config.color.accent or config.color.selected,
-					opacity = math.min(highlight_opacity, 1) * menu_opacity,
+					color = highlight_color,
+					opacity = highlight_opacity * menu_opacity,
 					clip = item_clip,
 				})
 			end
