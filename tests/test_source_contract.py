@@ -107,6 +107,14 @@ class AdwispSourceContracts(unittest.TestCase):
         # The volume knob straddles fill and track, so it needs a border.
         self.assertIn("border_color = bg", ADWISP_VOLUME)
 
+    def test_inline_volume_supports_pointer_drag_until_release(self):
+        self.assertIn("cursor:on('move', self._drag_volume)", ADWISP_VOLUME)
+        self.assertIn("cursor:on('primary_up', self._stop_dragging)", ADWISP_VOLUME)
+        self.assertIn("self.dragging = true", ADWISP_VOLUME)
+        self.assertIn("if self.dragging then self:set_volume_from_cursor() end", ADWISP_VOLUME)
+        self.assertIn("self:set_volume_from_cursor()", ADWISP_VOLUME)
+        self.assertIn("self:register_disposer(self._move_disposer)", ADWISP_VOLUME)
+
     def test_inline_volume_has_hover_feedback(self):
         self.assertIn("get_point_to_rectangle_proximity(cursor, icon_rect)", ADWISP_VOLUME)
         self.assertIn("ass:tooltip(icon_rect", ADWISP_VOLUME)
