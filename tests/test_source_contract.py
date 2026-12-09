@@ -196,6 +196,10 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("self.dragging", SPEED)
         self.assertIn("self.fadeout", PAUSE_INDICATOR)
 
+    def test_documentation_explains_osd_focus_limitations(self):
+        self.assertIn("native GTK focus rings", README)
+        self.assertIn("keyboard navigation and selection", README)
+
     def test_documentation_covers_manual_install_and_checks(self):
         self.assertIn("Installation", README)
         self.assertIn("script-opts/uosc.conf", README)
