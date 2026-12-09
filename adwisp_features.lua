@@ -147,7 +147,7 @@ local function show_recent_menu()
 		type = 'adwisp-recent',
 		title = 'Continue watching',
 		items = items,
-		callback = {'script-message-to', mp.get_script_name(), 'adwisp-feature-action'},
+		callback = {mp.get_script_name(), 'adwisp-feature-action'},
 	})
 end
 
@@ -273,7 +273,7 @@ local function show_library_menu(path)
 	open_uosc_menu({
 		type = 'adwisp-library', title = path ~= '' and path or 'Video library',
 		items = entries,
-		callback = {'script-message-to', mp.get_script_name(), 'adwisp-feature-action'},
+		callback = {mp.get_script_name(), 'adwisp-feature-action'},
 	})
 end
 
@@ -298,7 +298,7 @@ local function show_preferences_menu()
 			{ title = 'Fit image to window', value = 'image-fit', icon = 'fit_screen' },
 			{ title = 'Reset image zoom', value = 'image-reset', icon = 'restart_alt' },
 		},
-		callback = {'script-message-to', mp.get_script_name(), 'adwisp-feature-action'},
+		callback = {mp.get_script_name(), 'adwisp-feature-action'},
 	})
 end
 
