@@ -53,6 +53,16 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("mp.register_script_message('adwisp-panel-action'", PANELS)
         self.assertIn("mp.register_script_message('adwisp-feature-action'", FEATURES)
 
+    def test_toolbar_navigation_uses_adwisp_menus_without_duplicate_settings_entry(self):
+        self.assertIn("script-binding adwisp-main-menu", TOP_BAR)
+        self.assertNotIn("script-binding uosc/menu-blurred", TOP_BAR)
+        self.assertIn("command:settings:script-binding adwisp-settings", CONTROLS)
+        self.assertNotIn("script-binding uosc/menu?", CONTROLS)
+        self.assertIn("local function show_settings()", PANELS)
+        self.assertIn("mp.register_script_message('adwisp-settings', show_settings)", PANELS)
+        self.assertNotIn("{title = 'Tools', icon = 'build', value = 'settings'}", PANELS)
+        self.assertNotIn("elseif value == 'settings' then", PANELS)
+
     def test_redundant_quick_actions_menu_is_removed(self):
         self.assertNotIn("show_quick_menu", PANELS)
         self.assertNotIn("adwisp-quick-menu", PANELS)
