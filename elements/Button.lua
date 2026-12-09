@@ -123,6 +123,9 @@ function Button:render()
 
 	-- Icon
 	local x, y = round(self.ax + (self.bx - self.ax) / 2), round(self.ay + (self.by - self.ay) / 2)
+	-- Material play/pause glyphs sit optically high at geometric center;
+	-- nudge the primary transport glyph down slightly inside its circle.
+	if self.primary then y = y + round(self.font_size * 0.08) end
 	local icon_color = self.primary and config.color.accent_text or foreground
 	ass:icon(x, y, self.font_size, self.icon, {
 		color = icon_color,
