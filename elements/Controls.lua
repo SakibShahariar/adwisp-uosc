@@ -59,7 +59,7 @@ function Controls:init_options()
 		shuffle = 'toggle:shuffle:shuffle?' .. t('Shuffle'),
 		autoload = 'toggle:hdr_auto:autoload@uosc?' .. t('Autoload'),
 		fullscreen = 'cycle:crop_free:fullscreen:no/yes=fullscreen_exit!?' .. t('Fullscreen'),
-		settings = 'command:settings:script-binding uosc/menu?' .. t('Settings'),
+		settings = 'command:settings:script-binding adwisp-settings?' .. t('Settings'),
 	}
 
 	-- Parse out disposition/config pairs
