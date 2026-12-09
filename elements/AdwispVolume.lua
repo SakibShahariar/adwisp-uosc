@@ -9,9 +9,27 @@ function AdwispVolume:new(props) return Class.new(self, props) --[[@as AdwispVol
 
 function AdwispVolume:init(props)
 	Element.init(self, 'adwisp_volume', props)
-	self.icon_size = 0
-	self.track_width = 0
-	self:observe_mp_property('volume', 'number', function() request_render() end)
+		self.icon_size = 0
+		self.track_width = 0
+		self.dragging = false
+		self.track_ax = 0
+		self.track_bx = 0
+		self.max_volume = 100
+		self._drag_volume = function()
+			if self.dragging then self:set_volume_from_cursor() end
+		end
+		self._stop_dragging = function()
+			if self.dragging then
+				self.dragging = false
+				request_render()
+			end
+		end
+		Element.init(self, 'adwisp_volume', props)
+		self._move_disposer = cursor:on('move', self._drag_volume)
+		self._release_disposer = cursor:on('primary_up', self._stop_dragging)
+		self:register_disposer(self._move_disposer)
+		self:register_disposer(self._release_disposer)
+		self:observe_mp_property('volume', 'number', function() request_render() end)
 	self:observe_mp_property('mute', 'bool', function() request_render() end)
 	self:update_dimensions()
 end
@@ -20,6 +38,12 @@ function AdwispVolume:update_dimensions()
 	self.icon_size = round(20 * state.scale)
 	self.track_width = math.max(0, self.bx - self.ax - self.icon_size - round(8 * state.scale))
 	request_render()
+end
+
+function AdwispVolume:set_volume_from_cursor()
+	local width = math.max(1, self.track_bx - self.track_ax)
+	local fraction = math.max(0, math.min(1, (cursor.x - self.track_ax) / width))
+	mp.set_property_number('volume', fraction * self.max_volume)
 end
 
 function AdwispVolume:on_display() self:update_dimensions() end
@@ -36,12 +60,14 @@ function AdwispVolume:render()
 	local track_y = round((self.ay + self.by) / 2)
 	local icon_x = self.ax + self.icon_size / 2
 	local muted = mp.get_property_native('mute')
+	self.track_ax = self.ax + self.icon_size + round(8 * state.scale)
+	self.track_bx = math.min(self.bx, self.track_ax + self.track_width)
+	self.max_volume = max_volume
 
 	-- Clicking the icon toggles mute; the adjacent slider adjusts volume.
 	local icon_rect = {ax = self.ax, ay = self.ay, bx = self.ax + self.icon_size, by = self.by}
 	cursor:zone('primary_down', icon_rect, function() mp.commandv('cycle', 'mute') end)
-	local track_ax = self.ax + self.icon_size + round(8 * state.scale)
-	local track_bx = math.min(self.bx, track_ax + self.track_width)
+	local track_ax, track_bx = self.track_ax, self.track_bx
 	local h = math.max(2, round(3 * state.scale))
 	local rect = {ax = track_ax - h, ay = self.ay, bx = track_bx + h, by = self.by}
 
@@ -88,9 +114,8 @@ function AdwispVolume:render()
 
 	-- Click/drag zones
 	cursor:zone('primary_down', rect, function()
-		local x = cursor.x
-		local f = math.max(0, math.min(1, (x - track_ax) / math.max(1, track_bx - track_ax)))
-		mp.set_property_number('volume', f * max_volume)
+		self.dragging = true
+		self:set_volume_from_cursor()
 	end)
 	cursor:zone('wheel_up', rect, function() mp.commandv('add', 'volume', options.volume_step) end)
 	cursor:zone('wheel_down', rect, function() mp.commandv('add', 'volume', -options.volume_step) end)
