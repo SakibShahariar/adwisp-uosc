@@ -30,7 +30,7 @@ defaults = {
 
 	-- Adwisp fork: left utility group, centered transport, and right player actions.
 	controls =
-	'volume,gap:0.55,loop-file,loop-playlist,center,prev,play-primary,next,space,gap:0.55,<video>subtitles,<has_many_audio>audio,gap:0.55,playlist,fullscreen,settings',
+	'volume,gap:0.55,loop-file,loop-playlist,center,prev,play-primary,next,space,gap:0.55,<video>subtitles,<has_many_audio>audio,gap:0.55,playlist,<!fullscreen>fullscreen,settings',
 	controls_size = 28,
 	controls_margin = 6,
 	controls_spacing = 2,
