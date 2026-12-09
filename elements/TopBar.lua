@@ -8,6 +8,14 @@ local TopBar = class(Element)
 function TopBar:new() return Class.new(self) --[[@as TopBar]] end
 function TopBar:init()
 	Element.init(self, 'top_bar', {render_order = 4})
+	self.pressed_button = nil
+	self._release_pressed = function()
+		if self.pressed_button then
+			self.pressed_button = nil
+			request_render()
+		end
+	end
+	self:register_disposer(cursor:on('primary_up', self._release_pressed))
 	self.size = 0
 	self.alt_title_size = 0
 	self.chapter_size = 0
@@ -246,10 +254,17 @@ function TopBar:render()
 	if options.top_bar_controls ~= 'left' then
 		local rect = {ax = ax, ay = ay, bx = ax + self.size, by = by}
 		local is_hover = get_point_to_rectangle_proximity(cursor, rect) == 0
-		local opacity = is_hover and config.opacity.hover or config.opacity.controls
-		local button_fg = is_hover and fgt or fg
-		local button_bg = is_hover and config.color.hover or bg
-		cursor:zone('primary_down', rect, self.menu_button.command)
+		local is_pressed = self.pressed_button == self.menu_button
+		local opacity = is_pressed and config.opacity.pressed
+			or (is_hover and config.opacity.hover or config.opacity.controls)
+		local button_fg = (is_hover or is_pressed) and fgt or fg
+		local button_bg = is_pressed and (config.color.pressed or config.color.selected)
+			or (is_hover and config.color.hover or bg)
+		cursor:zone('primary_down', rect, function()
+			self.pressed_button = self.menu_button
+			request_render()
+			self.menu_button.command()
+		end)
 		local bg_size = self.size - margin
 		ass:rect(ax + margin, ay + margin, ax + margin + bg_size, ay + margin + bg_size, {
 			color = button_bg, opacity = visibility * opacity, radius = state.radius,
@@ -276,12 +291,20 @@ function TopBar:render()
 		for _, button in ipairs(self.buttons) do
 			local rect = {ax = button_ax, ay = ay, bx = button_ax + self.size, by = by}
 			local is_hover = get_point_to_rectangle_proximity(cursor, rect) == 0
-			local opacity = is_hover and config.opacity.hover or config.opacity.controls
-			local button_fg = is_hover and (button.destructive and config.color.destructive_text or fgt) or fg
-			local button_bg = is_hover
-				and (button.destructive and config.color.destructive or config.color.hover) or bg
+			local is_pressed = self.pressed_button == button
+			local opacity = is_pressed and config.opacity.pressed
+				or (is_hover and config.opacity.hover or config.opacity.controls)
+			local button_fg = (is_hover or is_pressed)
+				and (button.destructive and config.color.destructive_text or fgt) or fg
+			local button_bg = is_pressed
+				and (button.destructive and config.color.destructive or config.color.pressed or config.color.selected)
+				or (is_hover and (button.destructive and config.color.destructive or config.color.hover) or bg)
 
-			cursor:zone('primary_down', rect, button.command)
+			cursor:zone('primary_down', rect, function()
+				self.pressed_button = button
+				request_render()
+				button.command()
+			end)
 
 			local bg_size = self.size - margin
 			local bg_ax, bg_ay = rect.ax + (is_left and margin or 0), rect.ay + margin
