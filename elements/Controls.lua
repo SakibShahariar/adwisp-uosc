@@ -556,14 +556,13 @@ function Controls:update_dimensions()
 
 			local bx = current_x + width
 			if element then
-				-- Keep oversized primary transport buttons optically centered in
-				-- the control row instead of aligning their bottom edges.
-				local center_offset = (size - height) / 2
+				-- Align every control to the same vertical center. The primary
+				-- button is wider/taller, but must not be shifted by its layout height.
 				element:set_coordinates(
 					round(current_x),
-					round(self.by - size + center_offset),
+					round(self.by - size),
 					bx,
-					round(self.by + center_offset)
+					round(self.by)
 				)
 			end
 			current_x = element and bx + spacing or bx
