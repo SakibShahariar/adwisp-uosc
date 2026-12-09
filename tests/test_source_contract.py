@@ -118,7 +118,7 @@ class AdwispSourceContracts(unittest.TestCase):
     def test_toolbar_hover_feedback_is_visibly_stronger_than_idle(self):
         self.assertIn("hover = 0.20", MAIN)
         self.assertIn("pressed = 0.30", MAIN)
-        self.assertIn("hover = 0.08", MAIN) is False
+        self.assertNotIn("hover = 0.08", MAIN)
 
     def test_all_secondary_buttons_share_circular_interaction_surfaces(self):
         self.assertIn("local button_size = math.min(self.bx - self.ax, self.by - self.ay)", BUTTON)
