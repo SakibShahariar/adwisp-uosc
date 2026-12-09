@@ -234,7 +234,8 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("local close_hovered = get_point_to_rectangle_proximity(cursor, close_rect) == 0", MENU)
         self.assertIn("color = config.color.hover", MENU)
         self.assertIn("opacity = config.opacity.hover * menu_opacity", MENU)
-        self.assertIn("color = close_hovered and fgt or bgt", MENU)
+        self.assertIn("color = fg,", MENU)
+        self.assertNotIn("color = close_hovered and fgt or bgt", MENU)
 
     def test_documentation_explains_osd_focus_limitations(self):
         self.assertIn("native GTK focus rings", README)
