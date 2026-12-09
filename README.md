@@ -80,7 +80,6 @@ The panel scripts register these defaults:
 | Binding | Action |
 |---|---|
 | `Ctrl+Alt+M` | Open Adwisp main menu |
-| `Right mouse button` | Open quick actions |
 | `Ctrl+Alt+F2` | Open video library |
 | `Ctrl+Alt+F3` | Open recent history |
 | `Ctrl+Alt+F4` | Open settings panel |
