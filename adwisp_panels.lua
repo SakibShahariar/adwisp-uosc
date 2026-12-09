@@ -145,7 +145,7 @@ local function show_settings()
 		footnote = 'Everything you need, in one place',
 		callback = callback(),
 		items = {
-			{title = 'Adwisp preferences', icon = 'settings', active = true, value = 'preferences'},
+			{title = 'Adwisp preferences', icon = 'settings', value = 'preferences'},
 			{title = 'Playback', icon = 'play_arrow', value = 'playback-settings'},
 			{title = 'Audio', icon = 'graphic_eq', value = 'audio-menu'},
 			{title = 'Subtitles', icon = 'subtitles', value = 'subtitle-menu'},
