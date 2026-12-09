@@ -196,6 +196,12 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("self.dragging", SPEED)
         self.assertIn("self.fadeout", PAUSE_INDICATOR)
 
+    def test_menu_header_close_action_has_a_hover_surface(self):
+        self.assertIn("local close_hovered = get_point_to_rectangle_proximity(cursor, close_rect) == 0", MENU)
+        self.assertIn("color = config.color.hover", MENU)
+        self.assertIn("opacity = config.opacity.hover * menu_opacity", MENU)
+        self.assertIn("color = close_hovered and fgt or bgt", MENU)
+
     def test_documentation_explains_osd_focus_limitations(self):
         self.assertIn("native GTK focus rings", README)
         self.assertIn("keyboard navigation and selection", README)
