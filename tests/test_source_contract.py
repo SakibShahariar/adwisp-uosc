@@ -243,6 +243,10 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("cursor-autohide", README)
         self.assertIn("autohide=no", README)
 
+    def test_fullscreen_toggle_is_hidden_while_fullscreen(self):
+        self.assertIn("<!fullscreen>fullscreen", MAIN)
+        self.assertIn("mp.observe_property('fullscreen'", MAIN)
+
     def test_primary_transport_is_centered_and_secondary_controls_are_right_aligned(self):
         self.assertIn("volume,gap:0.55,loop-file,loop-playlist,center,prev,play-primary,next,space,gap:0.55", MAIN)
         self.assertIn("gap:0.55,<video>subtitles,<has_many_audio>audio,gap:0.55,playlist", MAIN)
