@@ -163,6 +163,14 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("interactive_hover and config.opacity.hover", BUTTON)
         self.assertIn("color = config.color.accent_text", BUTTON)
 
+    def test_topbar_buttons_share_pressed_feedback_and_release_lifecycle(self):
+        self.assertIn("self.pressed_button = nil", TOP_BAR)
+        self.assertIn("cursor:on('primary_up', self._release_pressed)", TOP_BAR)
+        self.assertIn("self.pressed_button = self.menu_button", TOP_BAR)
+        self.assertIn("self.pressed_button = button", TOP_BAR)
+        self.assertIn("config.opacity.pressed", TOP_BAR)
+        self.assertIn("config.color.pressed or config.color.selected", TOP_BAR)
+
     def test_adwisp_components_use_shared_interaction_roles(self):
         self.assertIn("config.color.accent", BUTTON)
         self.assertIn("config.opacity.hover", BUTTON)
