@@ -103,7 +103,7 @@ The fork's default controls and dimensions are defined in `main.lua`. The playba
 - `destructive`, `destructive_text` — destructive actions such as closing mpv.
 - `muted`, `separator` — secondary content and dividers.
 
-Set them in the same comma-separated `color=` option, for example `color=surface=202020,surface_variant=303030,hover=454545,selected=3a5068,accent=62a0ea,accent_text=ffffff`. These are examples only; use values from your own Matugen-generated palette. Interaction strengths can be adjusted with `opacity=hover=0.08,selected=0.16,active=0.22,separator=0.12`.
+Set them in the same comma-separated `color=` option, for example `color=surface=202020,surface_variant=303030,hover=454545,selected=3a5068,accent=62a0ea,accent_text=ffffff`. These are examples only; use values from your own Matugen-generated palette. Interaction strengths can be adjusted with `opacity=hover=0.20,pressed=0.30,selected=0.16,active=0.22,separator=0.12`. Hover and pressed feedback are intentionally distinct from persistent selected/active states.
 
 External tools that regenerate `uosc.conf` (such as a Matugen post-hook) can apply the new options to a running mpv without restarting it by sending the `reload-options` script message to uosc over mpv's IPC socket (see `input-ipc-server` in the mpv manual), which re-reads `script-opts/uosc.conf` and re-renders the UI.
 
