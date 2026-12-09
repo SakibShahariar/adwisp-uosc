@@ -92,7 +92,7 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("round(self.by + (height - size) / 2)", CONTROLS)
 
     def test_primary_playback_glyph_is_optically_centered(self):
-        self.assertIn("if self.primary then y = y + round(self.font_size * 0.08) end", BUTTON)
+        self.assertIn("if self.primary then y = y + round(self.font_size * 0.02) end", BUTTON)
 
     def test_buttons_have_persistent_pressed_feedback_until_release(self):
         self.assertIn("self.pressed = false", BUTTON)
