@@ -1489,10 +1489,10 @@ function Menu:render()
 			-- Background: active, pointer-hover, and keyboard-selected states
 			-- are mutually exclusive so their surfaces never over-composite.
 			local highlight_color, highlight_opacity
-			if item.active then
-				highlight_color, highlight_opacity = config.color.accent, config.opacity.active
-			elseif is_hovered then
+			if is_hovered then
 				highlight_color, highlight_opacity = config.color.hover, config.opacity.hover
+			elseif item.active then
+				highlight_color, highlight_opacity = config.color.accent, config.opacity.active
 			elseif is_selected then
 				highlight_color, highlight_opacity = config.color.selected, config.opacity.selected
 			end
