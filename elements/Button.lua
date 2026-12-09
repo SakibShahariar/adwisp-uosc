@@ -108,7 +108,6 @@ function Button:render()
 					{color = interaction_color, radius = button_radius, opacity = visibility * interaction_opacity}
 				)
 			end
-		end
 	end
 
 	-- Tooltip on hover
