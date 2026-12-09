@@ -45,6 +45,14 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("mp.register_event('shutdown'", FEATURES)
         self.assertIn("valid_nonnegative_number", FEATURES)
 
+    def test_panel_and_feature_menu_callbacks_follow_uosc_dispatch_contract(self):
+        self.assertIn("return {mp.get_script_name(), 'adwisp-panel-action'}", PANELS)
+        self.assertNotIn("return {'script-message-to', mp.get_script_name(), 'adwisp-panel-action'}", PANELS)
+        self.assertIn("{mp.get_script_name(), 'adwisp-feature-action'}", FEATURES)
+        self.assertNotIn("{'script-message-to', mp.get_script_name(), 'adwisp-feature-action'}", FEATURES)
+        self.assertIn("mp.register_script_message('adwisp-panel-action'", PANELS)
+        self.assertIn("mp.register_script_message('adwisp-feature-action'", FEATURES)
+
     def test_menu_actions_are_not_left_as_placeholders(self):
         for action in ("open-file", "remove-playlist", "properties", "show-info",
                        "speed", "ab-loop", "repeat", "hwdec", "deinterlace"):
