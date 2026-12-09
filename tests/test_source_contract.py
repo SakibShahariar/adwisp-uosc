@@ -115,13 +115,15 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("self:set_volume_from_cursor()", ADWISP_VOLUME)
         self.assertIn("self:register_disposer(self._move_disposer)", ADWISP_VOLUME)
 
-    def test_active_buttons_use_the_same_hover_and_pressed_states_as_normal_buttons(self):
-        self.assertIn("if interactive_pressed then", BUTTON)
-        self.assertIn("elseif interactive_hover then", BUTTON)
-        self.assertIn("elseif self.active then", BUTTON)
-        self.assertIn("background = config.color.hover", BUTTON)
-        self.assertIn("background_opacity = config.opacity.hover", BUTTON)
-        self.assertIn("self.active and not interactive_hover and not interactive_pressed", BUTTON)
+    def test_all_secondary_buttons_share_circular_interaction_surfaces(self):
+        self.assertIn("local button_size = math.min(self.bx - self.ax, self.by - self.ay)", BUTTON)
+        self.assertIn("local button_radius = button_size / 2", BUTTON)
+        self.assertIn("radius = button_radius", BUTTON)
+        self.assertIn("interaction_opacity = interactive_pressed", BUTTON)
+        self.assertIn("interactive_hover and config.opacity.hover or 0", BUTTON)
+        self.assertIn("self.active and config.color.selected", BUTTON)
+        self.assertIn("self.active and config.opacity.active", BUTTON)
+        self.assertIn("color = interaction_color", BUTTON)
         self.assertNotIn("if self.active and interactive_hover then", BUTTON)
 
     def test_inline_volume_has_hover_feedback(self):
