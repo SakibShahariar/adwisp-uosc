@@ -86,10 +86,10 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("config.color.accent = config.color.accent or fg", MAIN)
         self.assertIn("semantic roles", README)
 
-    def test_primary_transport_button_shares_control_row_center(self):
-        self.assertIn("round(self.by - size)", CONTROLS)
-        self.assertIn("round(self.by)", CONTROLS)
-        self.assertNotIn("center_offset", CONTROLS)
+    def test_primary_transport_button_shares_control_row_center_and_keeps_square_bounds(self):
+        self.assertIn("local vertical_offset = (size + height) / 2", CONTROLS)
+        self.assertIn("round(self.by - vertical_offset)", CONTROLS)
+        self.assertIn("round(self.by + (height - size) / 2)", CONTROLS)
 
     def test_primary_playback_glyph_is_optically_centered(self):
         self.assertIn("if self.primary then y = y + round(self.font_size * 0.08) end", BUTTON)
