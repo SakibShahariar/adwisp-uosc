@@ -556,13 +556,14 @@ function Controls:update_dimensions()
 
 			local bx = current_x + width
 			if element then
-				-- Align every control to the same vertical center. The primary
-				-- button is wider/taller, but must not be shifted by its layout height.
+				-- Center controls on the same row axis while preserving each
+				-- control's actual height. This keeps the 1.5x primary button circular.
+				local vertical_offset = (size + height) / 2
 				element:set_coordinates(
 					round(current_x),
-					round(self.by - size),
+					round(self.by - vertical_offset),
 					bx,
-					round(self.by)
+					round(self.by + (height - size) / 2)
 				)
 			end
 			current_x = element and bx + spacing or bx
