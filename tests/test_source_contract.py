@@ -53,6 +53,10 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("mp.register_script_message('adwisp-panel-action'", PANELS)
         self.assertIn("mp.register_script_message('adwisp-feature-action'", FEATURES)
 
+    def test_settings_menu_does_not_force_select_preferences_on_open(self):
+        self.assertIn("{title = 'Adwisp preferences', icon = 'settings', value = 'preferences'}", PANELS)
+        self.assertNotIn("{title = 'Adwisp preferences', icon = 'settings', active = true", PANELS)
+
     def test_toolbar_navigation_uses_adwisp_menus_without_duplicate_settings_entry(self):
         self.assertIn("script-binding adwisp-main-menu", TOP_BAR)
         self.assertNotIn("script-binding uosc/menu-blurred", TOP_BAR)
