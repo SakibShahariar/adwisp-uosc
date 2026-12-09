@@ -1800,14 +1800,28 @@ function Menu:render()
 					title_clip_bx = title_clip_bx - back_size
 				end
 				if is_current then
+					-- Give the header action the same visible hover language as
+					-- menu rows, while keeping its hit target comfortably sized.
 					local close_size = self.font_size * 1.2
+					local close_hit_size = self.item_height * 0.72
 					local close_rect = {
-						ax = rect.bx - close_size, ay = rect.cy - close_size / 2,
-						bx = rect.bx, by = rect.cy + close_size / 2,
+						ax = rect.bx - close_hit_size,
+						ay = rect.cy - close_hit_size / 2,
+						bx = rect.bx,
+						by = rect.cy + close_hit_size / 2,
 					}
+					local close_hovered = get_point_to_rectangle_proximity(cursor, close_rect) == 0
 					cursor:zone('primary_down', close_rect, function() self:close() end)
+					if close_hovered then
+						ass:rect(close_rect.ax, close_rect.ay, close_rect.bx, close_rect.by, {
+							color = config.color.hover,
+							opacity = config.opacity.hover * menu_opacity,
+							radius = state.radius,
+						})
+					end
 					ass:icon(rect.bx - close_size / 2, rect.cy, close_size, 'close', {
-						color = bgt, opacity = menu_opacity,
+						color = close_hovered and fgt or bgt,
+						opacity = menu_opacity,
 					})
 				end
 			end
