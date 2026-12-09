@@ -71,7 +71,7 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertNotIn("Quick actions", PANELS)
 
     def test_menu_actions_are_not_left_as_placeholders(self):
-        for action in ("open-file", "remove-playlist", "properties", "show-info",
+        for action in ("open-file", "properties", "show-info",
                        "speed", "ab-loop", "repeat", "hwdec", "deinterlace"):
             self.assertIn("value = '" + action + "'", PANELS)
         self.assertIn("value == 'open-file'", PANELS)
@@ -87,7 +87,7 @@ class AdwispSourceContracts(unittest.TestCase):
             "seek-preview", "audio-menu", "audio-device-menu", "mute",
             "subtitle-menu", "video-settings", "settings", "preferences",
             "playback-settings", "speed", "ab-loop", "repeat", "hwdec",
-            "deinterlace", "remove-playlist", "file-location", "ignore", "noop",
+            "deinterlace", "file-location", "ignore", "noop",
         }
         for value in re.findall(r"value = '([^']+)'", PANELS):
             if value.startswith(("video:", "video-adjust:")):
