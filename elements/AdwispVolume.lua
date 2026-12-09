@@ -9,27 +9,26 @@ function AdwispVolume:new(props) return Class.new(self, props) --[[@as AdwispVol
 
 function AdwispVolume:init(props)
 	Element.init(self, 'adwisp_volume', props)
-		self.icon_size = 0
-		self.track_width = 0
-		self.dragging = false
-		self.track_ax = 0
-		self.track_bx = 0
-		self.max_volume = 100
-		self._drag_volume = function()
-			if self.dragging then self:set_volume_from_cursor() end
+	self.icon_size = 0
+	self.track_width = 0
+	self.dragging = false
+	self.track_ax = 0
+	self.track_bx = 0
+	self.max_volume = 100
+	self._drag_volume = function()
+		if self.dragging then self:set_volume_from_cursor() end
+	end
+	self._stop_dragging = function()
+		if self.dragging then
+			self.dragging = false
+			request_render()
 		end
-		self._stop_dragging = function()
-			if self.dragging then
-				self.dragging = false
-				request_render()
-			end
-		end
-		Element.init(self, 'adwisp_volume', props)
-		self._move_disposer = cursor:on('move', self._drag_volume)
-		self._release_disposer = cursor:on('primary_up', self._stop_dragging)
-		self:register_disposer(self._move_disposer)
-		self:register_disposer(self._release_disposer)
-		self:observe_mp_property('volume', 'number', function() request_render() end)
+	end
+	self._move_disposer = cursor:on('move', self._drag_volume)
+	self._release_disposer = cursor:on('primary_up', self._stop_dragging)
+	self:register_disposer(self._move_disposer)
+	self:register_disposer(self._release_disposer)
+	self:observe_mp_property('volume', 'number', function() request_render() end)
 	self:observe_mp_property('mute', 'bool', function() request_render() end)
 	self:update_dimensions()
 end
