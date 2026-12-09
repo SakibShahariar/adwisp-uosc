@@ -92,6 +92,15 @@ function Button:render()
 			opacity = visibility * background_opacity,
 		})
 	end
+	-- Active/selected buttons retain their selected surface, but still receive
+	-- a distinct hover overlay instead of appearing like a different button.
+	if self.active and interactive_hover then
+		ass:rect(self.ax, self.ay, self.bx, self.by, {
+			color = config.color.hover,
+			radius = state.radius,
+			opacity = visibility * config.opacity.hover,
+		})
+	end
 
 	-- Tooltip on hover
 	if is_hover and self.tooltip then ass:tooltip(self, self.tooltip) end
