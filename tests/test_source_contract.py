@@ -16,6 +16,7 @@ TIMELINE = (ROOT / "elements" / "Timeline.lua").read_text(encoding="utf-8")
 VOLUME = (ROOT / "elements" / "Volume.lua").read_text(encoding="utf-8")
 ADWISP_VOLUME = (ROOT / "elements" / "AdwispVolume.lua").read_text(encoding="utf-8")
 CONTROLS = (ROOT / "elements" / "Controls.lua").read_text(encoding="utf-8")
+CURSOR = (ROOT / "lib" / "cursor.lua").read_text(encoding="utf-8")
 SPEED = (ROOT / "elements" / "Speed.lua").read_text(encoding="utf-8")
 MEDIA_INFO = (ROOT / "elements" / "MediaInfo.lua").read_text(encoding="utf-8")
 PAUSE_INDICATOR = (ROOT / "elements" / "PauseIndicator.lua").read_text(encoding="utf-8")
@@ -213,6 +214,13 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("text_width(truncated .. '…', opts)", TOP_BAR)
         self.assertIn("local byte = truncated:byte(index)", TOP_BAR)
         self.assertNotIn("max_chars = math.max(6", TOP_BAR)
+
+    def test_autohide_is_blocked_by_real_pointer_press_not_hovered_zones(self):
+        self.assertIn("primary_pressed = false", CURSOR)
+        self.assertIn("if event == 'primary_down' then", CURSOR)
+        self.assertIn("self.primary_pressed = false", CURSOR)
+        self.assertIn("and not self.primary_pressed", CURSOR)
+        self.assertNotIn("and not self.is_dragging_prevented", CURSOR)
 
     def test_playback_overlay_auto_hides_during_playback(self):
         self.assertIn("timeline_persistency = 'paused'", MAIN)
