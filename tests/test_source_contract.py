@@ -53,6 +53,13 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("mp.register_script_message('adwisp-panel-action'", PANELS)
         self.assertIn("mp.register_script_message('adwisp-feature-action'", FEATURES)
 
+    def test_redundant_quick_actions_menu_is_removed(self):
+        self.assertNotIn("show_quick_menu", PANELS)
+        self.assertNotIn("adwisp-quick-menu", PANELS)
+        self.assertNotIn("quick-menu", PANELS)
+        self.assertNotIn("Right mouse button", README)
+        self.assertNotIn("Quick actions", PANELS)
+
     def test_menu_actions_are_not_left_as_placeholders(self):
         for action in ("open-file", "remove-playlist", "properties", "show-info",
                        "speed", "ab-loop", "repeat", "hwdec", "deinterlace"):
