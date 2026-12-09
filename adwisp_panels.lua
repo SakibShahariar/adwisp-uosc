@@ -10,7 +10,7 @@ local function open(data)
 end
 
 local function callback()
-	return {'script-message-to', mp.get_script_name(), 'adwisp-panel-action'}
+	return {mp.get_script_name(), 'adwisp-panel-action'}
 end
 
 local function num(value, fallback)
