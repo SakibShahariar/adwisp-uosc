@@ -45,7 +45,7 @@ function TopBar:init()
 	-- Adwisp fork: hamburger menu button on the left, matching the demo mockup.
 	self.menu_button = {
 		icon = 'menu',
-		command = function() mp.command('script-binding uosc/menu-blurred') end,
+		command = function() mp.command('script-binding adwisp-main-menu') end,
 	}
 
 	self:register_observers()
