@@ -115,6 +115,11 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("self:set_volume_from_cursor()", ADWISP_VOLUME)
         self.assertIn("self:register_disposer(self._move_disposer)", ADWISP_VOLUME)
 
+    def test_toolbar_hover_feedback_is_visibly_stronger_than_idle(self):
+        self.assertIn("hover = 0.20", MAIN)
+        self.assertIn("pressed = 0.30", MAIN)
+        self.assertIn("hover = 0.08", MAIN) is False
+
     def test_all_secondary_buttons_share_circular_interaction_surfaces(self):
         self.assertIn("local button_size = math.min(self.bx - self.ax, self.by - self.ay)", BUTTON)
         self.assertIn("local button_radius = button_size / 2", BUTTON)
