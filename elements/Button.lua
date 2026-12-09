@@ -59,25 +59,21 @@ function Button:render()
 	local is_hover = self.proximity_raw == 0
 	local interactive_hover = is_hover and is_clickable
 	local interactive_pressed = self.pressed and is_clickable
-	-- Interaction feedback takes precedence over the persistent selected state.
-	-- This keeps an active button's hover/pressed appearance identical to every
-	-- other toolbar button; selection returns when the pointer leaves.
-	local foreground = self.active and not interactive_hover and not interactive_pressed
-		and fgt or self.foreground
-	local background, background_opacity
-	if interactive_pressed then
-		background = config.color.pressed or config.color.selected
-		background_opacity = config.opacity.pressed or config.opacity.active
-	elseif interactive_hover then
-		background = config.color.hover
-		background_opacity = config.opacity.hover
-	elseif self.active then
-		background = config.color.selected
-		background_opacity = config.opacity.active
-	else
-		background = self.background
-		background_opacity = config.opacity.controls
-	end
+	-- Keep selected state as the base layer, then add hover/pressed feedback
+	-- on top. Every secondary toolbar button uses the same circular hit surface.
+	local foreground = self.active and fgt or self.foreground
+	local background = self.active and config.color.selected or self.background
+	local background_opacity = self.active and config.opacity.active or config.opacity.controls
+	local interaction_opacity = interactive_pressed
+		and (config.opacity.pressed or config.opacity.active)
+		or (interactive_hover and config.opacity.hover or 0)
+	local interaction_color = interactive_pressed
+		and (config.color.pressed or config.color.selected)
+		or config.color.hover
+	local button_size = math.min(self.bx - self.ax, self.by - self.ay)
+	local center_x = (self.ax + self.bx) / 2
+	local center_y = (self.ay + self.by) / 2
+	local button_radius = button_size / 2
 
 	-- Primary actions use the configurable Adwisp accent role.
 	if self.primary then
@@ -97,12 +93,22 @@ function Button:render()
 				opacity = visibility * primary_feedback,
 			})
 		end
-	elseif background_opacity > 0 then
-		ass:rect(self.ax, self.ay, self.bx, self.by, {
-			color = background,
-			radius = state.radius,
-			opacity = visibility * background_opacity,
-		})
+		else
+			if background_opacity > 0 then
+				ass:rect(
+					center_x - button_radius, center_y - button_radius,
+					center_x + button_radius, center_y + button_radius,
+					{color = background, radius = button_radius, opacity = visibility * background_opacity}
+				)
+			end
+			if interaction_opacity > 0 then
+				ass:rect(
+					center_x - button_radius, center_y - button_radius,
+					center_x + button_radius, center_y + button_radius,
+					{color = interaction_color, radius = button_radius, opacity = visibility * interaction_opacity}
+				)
+			end
+		end
 	end
 
 	-- Tooltip on hover
