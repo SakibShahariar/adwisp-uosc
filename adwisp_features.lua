@@ -220,7 +220,7 @@ local function show_library_menu(path)
 				local kind = entry_kind(favorite)
 				entries[#entries + 1] = {
 					title = favorite:match('([^/\\\\]+)$') or favorite,
-					hint = kind == 'missing' and 'Unavailable' or 'Favorite',
+					hint = kind == 'missing' and 'unavailable' or 'favorite',
 					value = kind == 'dir' and ('browse:' .. favorite)
 						or kind == 'file' and ('play:' .. favorite) or 'ignore',
 					selectable = kind ~= 'missing',
@@ -233,14 +233,14 @@ local function show_library_menu(path)
 				local available = entry_kind(root) == 'dir'
 				entries[#entries + 1] = {
 					title = root:match('([^/\\\\]+)$') or root,
-					hint = available and 'Library' or 'Unavailable',
+					hint = available and 'root' or 'unavailable',
 					value = available and ('browse:' .. root) or 'ignore',
 					selectable = available,
 					icon = 'folder',
 				}
 			end
 		end
-		if #entries > 0 then entries[#entries + 1] = {separator = true, selectable = false} end
+		if #entries > 0 then entries[#entries + 1] = {separator = true, selectable = false, value = 'ignore'} end
 		local management_entries = {
 			{title = 'Add folder by path…', value = 'add-root-path', icon = 'create_new_folder'},
 			{title = 'Add current folder as library root', value = 'add-current-root', icon = 'folder_plus'},
