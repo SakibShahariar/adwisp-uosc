@@ -110,6 +110,36 @@ Set them in the same comma-separated `color=` option, for example `color=surface
 
 External tools that regenerate `uosc.conf` (such as a Matugen post-hook) can apply the new options to a running mpv without restarting it by sending the `reload-options` script message to uosc over mpv's IPC socket (see `input-ipc-server` in the mpv manual), which re-reads `script-opts/uosc.conf` and re-renders the UI.
 
+### Matugen integration (Linux)
+
+Adwisp ships a dark Material You template at `contrib/matugen/adwisp-uosc.conf`. It maps Matugen's dark surface, on-surface, primary, error, and outline roles to Adwisp's semantic colors. The reload helper updates only the generated `color=` and `opacity=` options in `uosc.conf`, preserving unrelated player settings.
+
+Install the template and helper:
+
+```sh
+mkdir -p ~/.config/matugen/templates ~/.local/bin ~/.config/mpv/script-opts
+cp contrib/matugen/adwisp-uosc.conf ~/.config/matugen/templates/adwisp-uosc.conf
+cp contrib/matugen/reload-uosc.sh ~/.local/bin/adwisp-uosc-reload
+chmod +x ~/.local/bin/adwisp-uosc-reload
+```
+
+Add an IPC socket to mpv's `mpv.conf`:
+
+```ini
+input-ipc-server=~~/mpv.sock
+```
+
+Register the template in `~/.config/matugen/config.toml`:
+
+```toml
+[templates.adwisp-uosc]
+input_path = '~/.config/matugen/templates/adwisp-uosc.conf'
+output_path = '~/.config/mpv/script-opts/adwisp-colors.generated.conf'
+post_hook = '"$HOME/.local/bin/adwisp-uosc-reload"'
+```
+
+Install `socat` for live reload (`sudo dnf install socat` on Fedora). Matugen will then regenerate the palette, merge it into `uosc.conf`, and send `reload-options` to a running mpv instance. If mpv is not running or its socket is unavailable, the generated colors are still saved and will apply the next time mpv starts. The helper defaults to `$XDG_CONFIG_HOME/mpv/mpv.sock` (or `~/.config/mpv/mpv.sock`); set `MPV_IPC_SOCKET` in the Matugen `post_hook` if your socket uses another path.
+
 Adwisp feature data is stored in mpv's configuration directory by default:
 
 - `adwisp-recent.json` — recent files and resume positions.
