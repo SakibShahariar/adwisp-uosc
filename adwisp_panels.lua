@@ -228,9 +228,9 @@ mp.register_script_message('adwisp-panel-action', function(json)
 	elseif value == 'mute' then
 		mp.commandv('cycle', 'mute')
 	elseif value == 'recent' then
-		mp.commandv('script-message', 'adwisp-recent')
+		mp.commandv('script-message-to', 'adwisp_features', 'adwisp-recent')
 	elseif value == 'library' then
-		mp.commandv('script-message', 'adwisp-library')
+		mp.commandv('script-message-to', 'adwisp_features', 'adwisp-library')
 	elseif value == 'main-menu' then
 		show_main_menu()
 	elseif value == 'playback-settings' then
@@ -303,7 +303,7 @@ mp.register_script_message('adwisp-panel-action', function(json)
 	elseif value == 'show-info' then
 		mp.commandv('script-binding', 'stats/display-stats-toggle')
 	elseif value == 'preferences' then
-		mp.commandv('script-message', 'adwisp-preferences')
+		mp.commandv('script-message-to', 'adwisp_features', 'adwisp-preferences')
 	elseif value == 'open-file' then
 		run_menu('open-file')
 	elseif value == 'file-location' then
