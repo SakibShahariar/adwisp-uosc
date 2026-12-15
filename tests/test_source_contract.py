@@ -117,8 +117,8 @@ class AdwispSourceContracts(unittest.TestCase):
             self.assertIn("config.color." + role, MAIN)
         for role in ("hover", "selected", "active", "separator"):
             self.assertIn(role + " =", MAIN)
-        self.assertIn("config.color.surface = config.color.surface or config.color.curtain or bg", MAIN)
-        self.assertIn("config.color.accent = config.color.accent or fg", MAIN)
+        self.assertIn("config.color.surface = config.color.surface or serialize_rgba('242424').color", MAIN)
+        self.assertIn("config.color.accent = config.color.accent or serialize_rgba('3584e4').color", MAIN)
         self.assertIn("semantic roles", README)
 
     def test_primary_transport_button_shares_control_row_center_and_keeps_square_bounds(self):
@@ -137,8 +137,9 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("pressed = 0.30", MAIN)
 
     def test_accent_text_fallback_pairs_with_accent_fill(self):
-        # accent falls back to fg, whose paired text color is fgt (not bgt).
-        self.assertIn("config.color.accent_text = config.color.accent_text or fgt", MAIN)
+        # Adwaita-dark baseline: accent_text falls back to white on the blue
+        # accent (not background_text, which would match a light accent).
+        self.assertIn("config.color.accent_text = config.color.accent_text or serialize_rgba('ffffff').color", MAIN)
         # The volume knob straddles fill and track, so it needs a border.
         self.assertIn("border_color = bg", ADWISP_VOLUME)
 
