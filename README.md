@@ -112,7 +112,7 @@ External tools that regenerate `uosc.conf` (such as a Matugen post-hook) can app
 
 ### Matugen integration (Linux)
 
-Adwisp ships a dark Material You template at `contrib/matugen/adwisp-uosc.conf`. It maps Matugen's dark surface, on-surface, primary, error, and outline roles to Adwisp's semantic colors. The reload helper updates only the generated `color=` and `opacity=` options in `uosc.conf`, preserving unrelated player settings.
+Adwisp ships a dark Material You template at `contrib/matugen/adwisp-uosc.conf`. It maps Matugen's dark surface, on-surface, primary, error, tertiary, and outline roles to **both** uosc's original foreground/background/curtain/status color keys and Adwisp's semantic roles. This matters because older uosc elements (including text, timeline, volume, and overlays) still consume the original keys; exporting only the newer semantic roles leaves those parts on the built-in fallback palette. The reload helper updates only the generated `color=` and `opacity=` options in `uosc.conf`, preserving unrelated player settings.
 
 Install the template and helper:
 
