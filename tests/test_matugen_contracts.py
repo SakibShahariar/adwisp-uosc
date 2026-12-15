@@ -10,16 +10,16 @@ HELPER = (ROOT / "contrib/matugen/reload-uosc.sh").read_text(encoding="utf-8")
 class MatugenIntegrationContracts(unittest.TestCase):
     def test_template_uses_explicit_matugen_scheme_and_format(self):
         for role in (
-            "surface.default.hex_stripped",
-            "surface_container_high.default.hex_stripped",
-            "on_surface.default.hex_stripped",
-            "secondary_container.default.hex_stripped",
-            "primary.default.hex_stripped",
-            "on_primary.default.hex_stripped",
-            "error.default.hex_stripped",
-            "on_error.default.hex_stripped",
-            "on_surface_variant.default.hex_stripped",
-            "outline_variant.default.hex_stripped",
+            "surface.dark.hex_stripped",
+            "surface_container_high.dark.hex_stripped",
+            "on_surface.dark.hex_stripped",
+            "secondary_container.dark.hex_stripped",
+            "primary.dark.hex_stripped",
+            "on_primary.dark.hex_stripped",
+            "error.dark.hex_stripped",
+            "on_error.dark.hex_stripped",
+            "on_surface_variant.dark.hex_stripped",
+            "outline_variant.dark.hex_stripped",
         ):
             self.assertIn("{{colors." + role + "}}", TEMPLATE)
 
