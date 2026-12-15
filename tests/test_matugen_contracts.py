@@ -35,7 +35,6 @@ class MatugenIntegrationContracts(unittest.TestCase):
         ):
             self.assertIn(option, TEMPLATE)
         self.assertIn("opacity=hover=", TEMPLATE)
-        self.assertIn("opacity=hover=", TEMPLATE)
 
     def test_reload_helper_preserves_unrelated_uosc_options(self):
         self.assertIn("awk '!/^(color|opacity)=/'", HELPER)
