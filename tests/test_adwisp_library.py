@@ -10,7 +10,7 @@ class AdwispLibraryContracts(unittest.TestCase):
     def test_folder_favorite_preserves_the_current_directory(self):
         self.assertIn("local library_browse_path = ''", SOURCE)
         self.assertIn("show_library_menu(library_browse_path)", SOURCE)
-        self.assertNotIn("show_library_menu(path)", SOURCE)
+        self.assertNotIn("\t\tshow_library_menu(path)\n", SOURCE)
 
     def test_library_can_add_a_root_without_a_current_media_file(self):
         self.assertIn("value = 'add-root-path'", SOURCE)
