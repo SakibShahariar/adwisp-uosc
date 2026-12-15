@@ -116,7 +116,7 @@ Adwisp feature data is stored in mpv's configuration directory by default:
 - `adwisp-library.json` — library roots and favorites.
 - `adwisp-preferences.json` — history preferences.
 
-The library menu can add the directory of the currently playing local file as a root and add the current file to favorites. While browsing a folder, its favorite action can add or remove that folder.
+The library menu can add the directory of the currently playing local file as a root, or add any existing local folder by typing or pasting its path. It can add the current file to favorites and add or remove the folder currently being browsed. Saved roots and favorites that are no longer available are shown as unavailable rather than opened.
 
 ## Updating
 
