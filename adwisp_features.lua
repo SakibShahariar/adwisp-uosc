@@ -220,11 +220,11 @@ local function show_library_menu(path)
 				local kind = entry_kind(favorite)
 				entries[#entries + 1] = {
 					title = favorite:match('([^/\\\\]+)$') or favorite,
-					hint = kind == 'missing' and 'unavailable' or 'favorite',
+					hint = kind == 'missing' and 'Unavailable' or 'Favorite',
 					value = kind == 'dir' and ('browse:' .. favorite)
 						or kind == 'file' and ('play:' .. favorite) or 'ignore',
 					selectable = kind ~= 'missing',
-					icon = 'star',
+					icon = kind == 'dir' and 'folder' or 'star',
 				}
 			end
 		end
@@ -233,28 +233,43 @@ local function show_library_menu(path)
 				local available = entry_kind(root) == 'dir'
 				entries[#entries + 1] = {
 					title = root:match('([^/\\\\]+)$') or root,
-					hint = available and 'root' or 'unavailable',
+					hint = available and 'Library' or 'Unavailable',
 					value = available and ('browse:' .. root) or 'ignore',
 					selectable = available,
 					icon = 'folder',
 				}
 			end
 		end
-		entries[#entries + 1] = { title = 'Add folder by path…', value = 'add-root-path', icon = 'create_new_folder' }
-		entries[#entries + 1] = { title = 'Add current folder as library root', value = 'add-current-root', icon = 'folder_plus' }
-		entries[#entries + 1] = { title = 'Add current file to favorites', value = 'favorite-current', icon = 'star' }
+		if #entries > 0 then entries[#entries + 1] = {separator = true, selectable = false} end
+		local management_entries = {
+			{title = 'Add folder by path…', value = 'add-root-path', icon = 'create_new_folder'},
+			{title = 'Add current folder as library root', value = 'add-current-root', icon = 'folder_plus'},
+			{title = 'Add current file to favorites', value = 'favorite-current', icon = 'star'},
+		}
 		for _, root in ipairs(library.roots) do
 			if type(root) == 'string' then
-				entries[#entries + 1] = { title = 'Remove root: ' .. (root:match('([^/\\\\]+)$') or root), value = 'remove-root:' .. root, icon = 'delete' }
+				management_entries[#management_entries + 1] = {
+					title = 'Remove root: ' .. (root:match('([^/\\\\]+)$') or root),
+					value = 'remove-root:' .. root, icon = 'delete',
+				}
 			end
 		end
 		for _, favorite in ipairs(library.favorites) do
 			if type(favorite) == 'string' then
-				entries[#entries + 1] = { title = 'Remove favorite: ' .. (favorite:match('([^/\\\\]+)$') or favorite), value = 'remove-favorite:' .. favorite, icon = 'star_outline' }
+				management_entries[#management_entries + 1] = {
+					title = 'Remove favorite: ' .. (favorite:match('([^/\\\\]+)$') or favorite),
+					value = 'remove-favorite:' .. favorite, icon = 'star_outline',
+				}
 			end
 		end
+		entries[#entries + 1] = {
+			title = 'Manage library',
+			hint = tostring(#library.roots) .. ' roots · ' .. tostring(#library.favorites) .. ' favorites',
+			icon = 'settings',
+			items = management_entries,
+		}
 		if #library.roots == 0 and #library.favorites == 0 then
-			entries[#entries + 1] = { title = 'No roots or favorites configured yet', selectable = false, value = 'ignore', icon = 'info' }
+			entries[#entries + 1] = {title = 'Your library is empty', hint = 'Add a folder in Manage library', selectable = false, value = 'ignore', icon = 'info'}
 		end
 	else
 		entries[#entries + 1] = { title = '..', hint = 'Parent folder', value = 'browse:' .. utils.join_path(path, '..'), icon = 'arrow_upward' }
