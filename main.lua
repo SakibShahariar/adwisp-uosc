@@ -140,14 +140,16 @@ fzy = require('lib/fzy')
 --[[ CONFIG ]]
 local config_defaults = {
 	color = {
-		foreground = serialize_rgba('ffffff').color,
-		foreground_text = serialize_rgba('000000').color,
-		background = serialize_rgba('000000').color,
-		background_text = serialize_rgba('ffffff').color,
-		curtain = serialize_rgba('111111').color,
-		success = serialize_rgba('a5e075').color,
-		error = serialize_rgba('ff616e').color,
-		match = serialize_rgba('69c5ff').color,
+		-- Adwisp fallback: a restrained Adwaita-dark baseline. User options
+		-- and Matugen-generated semantic roles override these values below.
+		foreground = serialize_rgba('f6f5f4').color,
+		foreground_text = serialize_rgba('242424').color,
+		background = serialize_rgba('242424').color,
+		background_text = serialize_rgba('f6f5f4').color,
+		curtain = serialize_rgba('1d1d1d').color,
+		success = serialize_rgba('57e389').color,
+		error = serialize_rgba('ff7b63').color,
+		match = serialize_rgba('78aeed').color,
 	},
 	opacity = {
 		timeline = 0.9,
@@ -293,18 +295,16 @@ function update_config()
 	-- users can override each role through the same color= option.
 	fg, bg = config.color.foreground, config.color.background
 	fgt, bgt = config.color.foreground_text, config.color.background_text
-	config.color.surface = config.color.surface or config.color.curtain or bg
-	config.color.surface_variant = config.color.surface_variant or bg
-	config.color.hover = config.color.hover or fg
-	config.color.selected = config.color.selected or fg
-	config.color.accent = config.color.accent or fg
-	-- accent falls back to fg, so its paired text color is fgt: using bgt
-	-- would make accent_text identical to accent for typical palettes.
-	config.color.accent_text = config.color.accent_text or fgt
-	config.color.destructive = config.color.destructive or config.color.error
-	config.color.destructive_text = config.color.destructive_text or bgt
-	config.color.muted = config.color.muted or fg
-	config.color.separator = config.color.separator or fg
+	config.color.surface = config.color.surface or serialize_rgba('242424').color
+	config.color.surface_variant = config.color.surface_variant or serialize_rgba('303030').color
+	config.color.hover = config.color.hover or serialize_rgba('f6f5f4').color
+	config.color.selected = config.color.selected or serialize_rgba('3584e4').color
+	config.color.accent = config.color.accent or serialize_rgba('3584e4').color
+	config.color.accent_text = config.color.accent_text or serialize_rgba('ffffff').color
+	config.color.destructive = config.color.destructive or serialize_rgba('c01c28').color
+	config.color.destructive_text = config.color.destructive_text or serialize_rgba('ffffff').color
+	config.color.muted = config.color.muted or serialize_rgba('c0bfbc').color
+	config.color.separator = config.color.separator or serialize_rgba('5e5c64').color
 
 	-- Timeline step
 	do
