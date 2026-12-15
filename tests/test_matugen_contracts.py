@@ -10,9 +10,12 @@ HELPER = (ROOT / "contrib/matugen/reload-uosc.sh").read_text(encoding="utf-8")
 class MatugenIntegrationContracts(unittest.TestCase):
     def test_template_uses_explicit_matugen_scheme_and_format(self):
         for role in (
-            "surface.dark.hex_stripped",
-            "surface_container_high.dark.hex_stripped",
             "on_surface.dark.hex_stripped",
+            "on_primary.dark.hex_stripped",
+            "surface.dark.hex_stripped",
+            "surface_dim.dark.hex_stripped",
+            "tertiary.dark.hex_stripped",
+            "surface_container_high.dark.hex_stripped",
             "secondary_container.dark.hex_stripped",
             "primary.dark.hex_stripped",
             "on_primary.dark.hex_stripped",
@@ -24,9 +27,14 @@ class MatugenIntegrationContracts(unittest.TestCase):
             self.assertIn("{{colors." + role + "}}", TEMPLATE)
 
     def test_template_exports_adwisp_semantic_options(self):
-        self.assertIn("color=surface=", TEMPLATE)
-        self.assertIn("accent_text=", TEMPLATE)
-        self.assertIn("destructive_text=", TEMPLATE)
+        for option in (
+            "foreground=", "foreground_text=", "background=", "background_text=",
+            "curtain=", "success=", "error=", "match=", "surface=",
+            "surface_variant=", "hover=", "selected=", "accent=", "accent_text=",
+            "destructive=", "destructive_text=", "muted=", "separator=",
+        ):
+            self.assertIn(option, TEMPLATE)
+        self.assertIn("opacity=hover=", TEMPLATE)
         self.assertIn("opacity=hover=", TEMPLATE)
 
     def test_reload_helper_preserves_unrelated_uosc_options(self):
