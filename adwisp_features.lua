@@ -156,9 +156,15 @@ local library = json_file(config.library_path, { roots = {}, favorites = {} })
 if type(library.roots) ~= 'table' then library.roots = {} end
 if type(library.favorites) ~= 'table' then library.favorites = {} end
 
+local function is_remote_path(path)
+	return type(path) ~= 'string' or path == '' or path:match('^%a[%w+.-]*://') ~= nil
+end
+
 local function entry_kind(path)
-	local info = utils.file_info(path)
-	return info and info.is_dir and 'dir' or 'file'
+	if is_remote_path(path) then return 'missing' end
+	local ok, info = pcall(utils.file_info, path)
+	if not ok or type(info) ~= 'table' then return 'missing' end
+	return info.is_dir and 'dir' or 'file'
 end
 
 local media_extensions = {
@@ -202,8 +208,11 @@ local function current_file_directory()
 	return info and info.is_dir and directory or nil
 end
 
+local library_browse_path = ''
+
 local function show_library_menu(path)
 	path = path or ''
+	library_browse_path = path
 	local entries = {}
 	if path == '' then
 		for _, favorite in ipairs(library.favorites) do
@@ -211,21 +220,28 @@ local function show_library_menu(path)
 				local kind = entry_kind(favorite)
 				entries[#entries + 1] = {
 					title = favorite:match('([^/\\\\]+)$') or favorite,
-					hint = 'favorite',
-					value = kind == 'dir' and ('browse:' .. favorite) or ('play:' .. favorite),
+					hint = kind == 'missing' and 'unavailable' or 'favorite',
+					value = kind == 'dir' and ('browse:' .. favorite)
+						or kind == 'file' and ('play:' .. favorite) or 'ignore',
+					selectable = kind ~= 'missing',
 					icon = 'star',
 				}
 			end
 		end
 		for _, root in ipairs(library.roots) do
 			if type(root) == 'string' then
+				local available = entry_kind(root) == 'dir'
 				entries[#entries + 1] = {
 					title = root:match('([^/\\\\]+)$') or root,
-					hint = 'root', value = 'browse:' .. root, icon = 'folder',
+					hint = available and 'root' or 'unavailable',
+					value = available and ('browse:' .. root) or 'ignore',
+					selectable = available,
+					icon = 'folder',
 				}
 			end
 		end
-		entries[#entries + 1] = { title = 'Add current folder as library root', value = 'add-current-root', icon = 'create_new_folder' }
+		entries[#entries + 1] = { title = 'Add folder by path…', value = 'add-root-path', icon = 'create_new_folder' }
+		entries[#entries + 1] = { title = 'Add current folder as library root', value = 'add-current-root', icon = 'folder_plus' }
 		entries[#entries + 1] = { title = 'Add current file to favorites', value = 'favorite-current', icon = 'star' }
 		for _, root in ipairs(library.roots) do
 			if type(root) == 'string' then
@@ -277,6 +293,55 @@ local function show_library_menu(path)
 	})
 end
 
+local function show_add_root_menu()
+	open_uosc_menu({
+		type = 'adwisp-library-add-root',
+		title = 'Add library folder',
+		footnote = 'Type a path and press Ctrl+Enter, or paste a folder path.',
+		search_style = 'palette',
+		search_debounce = 'submit',
+		on_search = 'callback',
+		on_paste = 'callback',
+		items = {
+			{title = 'Enter an existing local folder path', selectable = false, value = 'ignore', icon = 'folder'},
+		},
+		callback = {mp.get_script_name(), 'adwisp-feature-action'},
+	})
+end
+
+local function add_library_root(path)
+	if type(path) ~= 'string' then return false end
+	path = path:gsub('^%s+', ''):gsub('%s+$', '')
+	if #path >= 2 then
+		local first, last = path:sub(1, 1), path:sub(-1)
+		if (first == '"' and last == '"') or (first == "'" and last == "'") then
+			path = path:sub(2, -2)
+		end
+	end
+	if is_remote_path(path) then
+		notify('enter a local folder path, not a URL')
+		return false
+	end
+	local ok, expanded = pcall(function()
+		return mp.command_native({'expand-path', path})
+	end)
+	if ok and type(expanded) == 'string' and expanded ~= '' then path = expanded end
+	if entry_kind(path) ~= 'dir' then
+		notify('folder does not exist or cannot be accessed')
+		return false
+	end
+	if not add_unique(library.roots, path) then
+		notify('library root already exists')
+		return false
+	end
+	if save_json(config.library_path, library) then
+		notify('added library root')
+		show_library_menu()
+		return true
+	end
+	return false
+end
+
 --[[ PREFERENCES ]]
 local function show_preferences_menu()
 	open_uosc_menu({
@@ -318,6 +383,13 @@ end
 mp.register_script_message('adwisp-feature-action', function(json)
 	local event = utils.parse_json(json)
 	if type(event) ~= 'table' then return end
+	if event.type == 'search' then
+		add_library_root(event.query)
+		return
+	elseif event.type == 'paste' then
+		add_library_root(event.value)
+		return
+	end
 	local value = tostring(event.value or '')
 	if event.type == 'adwisp-recent' and value:match('^resume:') then
 		local index = tonumber(value:match('resume:(%d+)'))
@@ -343,9 +415,11 @@ mp.register_script_message('adwisp-feature-action', function(json)
 			notify('library root already exists')
 		end
 		show_library_menu()
+	elseif value == 'add-root-path' then
+		show_add_root_menu()
 	elseif value == 'favorite-current' then
 		local current = mp.get_property_native('path')
-		if type(current) == 'string' and current ~= '' then
+		if type(current) == 'string' and current ~= '' and not is_remote_path(current) then
 			if add_unique(library.favorites, current) then
 				save_json(config.library_path, library)
 				notify('added favorite')
@@ -366,7 +440,7 @@ mp.register_script_message('adwisp-feature-action', function(json)
 			notify('added favorite')
 		end
 		save_json(config.library_path, library)
-		show_library_menu(path)
+		show_library_menu(library_browse_path)
 	elseif value:match('^remove%-root:') then
 		remove_value(library.roots, value:sub(13))
 		save_json(config.library_path, library)
@@ -417,16 +491,7 @@ mp.register_script_message('adwisp-feature-action', function(json)
 end)
 
 mp.register_script_message('adwisp-library-root-add', function(path)
-	if type(path) ~= 'string' or path == '' or path:match('^%a[%w+.-]*://') then return end
-	local info = utils.file_info(path)
-	if not info or not info.is_dir then
-		notify('library root must be an existing directory')
-		return
-	end
-	if add_unique(library.roots, path) then
-		save_json(config.library_path, library)
-		notify('added library root')
-	end
+	add_library_root(path)
 end)
 
 mp.register_script_message('adwisp-library-root-remove', function(path)
