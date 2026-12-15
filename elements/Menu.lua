@@ -313,7 +313,9 @@ function Menu:update_content_dimensions()
 
 		-- Estimate width of a widest item
 		for _, item in ipairs(menu.items) do
-			local icon_width = item.icon and self.font_size or 0
+			-- Icons are rendered at 1.5x the menu font size below. Reserve
+			-- their actual width here so long labels cannot push into the icon.
+			local icon_width = item.icon and self.font_size * 1.5 or 0
 			item.title_width = text_width(item.title, title_opts)
 			item.hint_width = text_width(item.hint, hint_opts)
 			local spacings_in_item = 1 + (item.title_width > 0 and 1 or 0)
@@ -1588,7 +1590,7 @@ function Menu:render()
 				if not actions_rect or actions_rect.is_outside then
 					local x = (not item.title and not item.hint and item.align == 'center')
 						and menu_rect.ax + (menu_rect.bx - menu_rect.ax) / 2
-						or content_bx - (icon_size / 2)
+						or content_bx - (icon_size * 0.75)
 					if item.icon == 'spinner' then
 						ass:spinner(x, item_center_y, icon_size * 1.5, {color = font_color, opacity = menu_opacity * 0.8})
 					else
@@ -1597,7 +1599,9 @@ function Menu:render()
 						})
 					end
 				end
-				content_bx = content_bx - icon_size - spacing
+				-- Keep the reserved column equal to the rendered icon bounds.
+				local icon_width = icon_size * 1.5
+				content_bx = content_bx - icon_width - spacing
 				title_clip_bx = math.min(content_bx, title_clip_bx)
 			end
 
