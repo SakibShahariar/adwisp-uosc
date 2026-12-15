@@ -291,8 +291,8 @@ function update_config()
 		return serialize_rgba(value).color
 	end))
 
-	-- Adwisp semantic roles. Existing uosc colors remain the fallback, while
-	-- users can override each role through the same color= option.
+	-- Adwisp semantic roles use the Adwaita-dark baseline unless the user
+	-- or a generated Matugen palette provides an explicit override.
 	fg, bg = config.color.foreground, config.color.background
 	fgt, bgt = config.color.foreground_text, config.color.background_text
 	config.color.surface = config.color.surface or serialize_rgba('242424').color
