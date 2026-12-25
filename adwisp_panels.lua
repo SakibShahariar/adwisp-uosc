@@ -100,6 +100,22 @@ local function show_playback_settings()
 end
 
 --[[ VIDEO SETTINGS ]]
+local function show_custom_video_value_menu(kind)
+	local aspect = kind == 'aspect'
+	open({
+		type = aspect and 'adwisp-custom-aspect' or 'adwisp-custom-scaler',
+		title = aspect and 'Set custom aspect ratio' or 'Set custom scaler',
+		footnote = aspect and 'Enter a ratio such as 1.85:1, then press Enter'
+			or 'Enter an mpv scaler name or filter expression, then press Enter',
+		search_style = 'palette',
+		search_debounce = 'submit',
+		on_search = callback(),
+		items = {
+			{title = aspect and 'Example: 16:9 or 1.85:1' or 'Example: lanczos or ewa_lanczossharp', selectable = false, value = 'ignore'},
+		},
+	})
+end
+
 local function show_video_settings()
 	local items = {}
 	local function setting(title, prop, icon)
@@ -136,7 +152,9 @@ local function show_video_settings()
 
 	setting('Video size', 'video-unscaled', 'fit_screen')
 	setting('Aspect ratio', 'video-aspect-override', 'aspect_ratio')
+	items[#items + 1] = {title = 'Set custom aspect ratio…', value = 'custom-aspect-ratio', icon = 'edit'}
 	setting('Scaler filter', 'scale', 'transform')
+	items[#items + 1] = {title = 'Set custom scaler…', value = 'custom-scaler', icon = 'edit'}
 	setting('Deinterlace', 'deinterlace', 'deinterlace')
 	items[#items + 1] = {separator = true, selectable = false, value = 'ignore'}
 	adjustment('Video zoom', 'video-zoom', 'zoom_in', 0.25)
@@ -226,6 +244,25 @@ end
 mp.register_script_message('adwisp-panel-action', function(json)
 	local event = utils.parse_json(json)
 	if type(event) ~= 'table' then return end
+	if event.type == 'search' then
+		local query = type(event.query) == 'string' and event.query:gsub('^%s+', ''):gsub('%s+$', '') or ''
+		if event.menu_id == 'adwisp-custom-aspect' then
+			local width, height = query:match('^(%d+%.?%d*)%s*:%s*(%d+%.?%d*)$')
+			width, height = tonumber(width), tonumber(height)
+			if width and height and width > 0 and height > 0 then
+				check_set(mp.set_property('video-aspect-override', query), 'custom aspect ratio')
+			else
+				notify('enter a positive ratio such as 16:9')
+			end
+		elseif event.menu_id == 'adwisp-custom-scaler' then
+			if query ~= '' and #query <= 120 and not query:find('[%c]') then
+				check_set(mp.set_property('scale', query), 'custom scaler')
+			else
+				notify('enter a valid scaler name or filter expression')
+			end
+		end
+		return
+	end
 	local value = tostring(event.value or '')
 	if value == 'pause' then
 		mp.commandv('cycle', 'pause')
@@ -251,6 +288,10 @@ mp.register_script_message('adwisp-panel-action', function(json)
 		show_playback_settings()
 	elseif value == 'video-settings' then
 		show_video_settings()
+	elseif value == 'custom-aspect-ratio' then
+		show_custom_video_value_menu('aspect')
+	elseif value == 'custom-scaler' then
+		show_custom_video_value_menu('scaler')
 	elseif value == 'seek-preview' then
 		show_seek_preview()
 	elseif value == 'speed' then
