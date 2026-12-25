@@ -426,6 +426,10 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("self:tween_stop()", (ROOT / "elements" / "Element.lua").read_text(encoding="utf-8"))
         self.assertIn("if self.destroyed then return end", (ROOT / "elements" / "Element.lua").read_text(encoding="utf-8"))
 
+    def test_updater_output_is_bounded_for_compact_windows(self):
+        self.assertIn("while #lines > 4 do table.remove(lines, 1) end", UPDATER)
+        self.assertIn("self.output = table.concat(lines, '\\\\N')", UPDATER)
+
     def test_updater_uses_semver_and_requires_verified_installer_digest(self):
         self.assertIn("local function is_newer_version", UPDATER)
         self.assertIn("expected_digest", UPDATER)
