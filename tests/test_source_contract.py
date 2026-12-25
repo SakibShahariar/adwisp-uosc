@@ -352,7 +352,8 @@ class AdwispSourceContracts(unittest.TestCase):
 
     def test_custom_persistence_path_collisions_choose_distinct_fallbacks(self):
         self.assertIn("local function path_key(path)", FEATURES)
-        self.assertIn("while seen[fallback_key] do", FEATURES)
+        self.assertIn("while conflicts(fallback) do", FEATURES)
+        self.assertIn("seen[path_key(config[item.key] .. '.bak')]", FEATURES)
         self.assertIn("package.config:sub(1, 1)", FEATURES)
         self.assertNotIn("state.platform", FEATURES)
         self.assertIn("config[item.key] = fallback", FEATURES)
