@@ -119,13 +119,14 @@ function Updater:display_error(msg)
 end
 
 function Updater:open_changelog()
-	if self.state == 'pending' then return end
+	if self.state == 'pending' or self.destroyed then return end
 
 	local url = releases_page
 
 	self:append_output('Opening URL: ' .. url)
 
 	call_ziggy_async({'open', url}, function(error)
+		if self.destroyed then return end
 		if error then
 			self:display_error(error)
 			return
@@ -134,7 +135,9 @@ function Updater:open_changelog()
 end
 
 function Updater:check()
-	if self.state == 'pending' then return end
+	if self.state == 'pending' or self.destroyed then return end
+	self.release = nil
+	self.update_available = false
 	self.state = 'pending'
 	self.title = t('Checking for updates') .. '...'
 
@@ -255,8 +258,9 @@ function Updater:update()
 	end
 
 	if state.platform == 'windows' then
+		local powershell_url = asset_url:gsub("'", "''")
 		local command = "$ErrorActionPreference = 'Stop'; $p = Join-Path $env:TEMP 'adwisp-install.ps1'; " ..
-			"Invoke-WebRequest -UseBasicParsing -Uri '" .. asset_url .. "' -OutFile $p; " ..
+			"Invoke-WebRequest -UseBasicParsing -Uri '" .. powershell_url .. "' -OutFile $p; " ..
 			"$h = (Get-FileHash -Algorithm SHA256 $p).Hash.ToLower(); " ..
 			"if ($h -ne '" .. expected_digest:lower() .. "') { throw 'Installer SHA-256 mismatch' }; & $p"
 		mp.command_native_async({
@@ -273,12 +277,20 @@ function Updater:update()
 			})
 			if cleanup_output(result and result.stdout or '') == '' then missing[#missing + 1] = name end
 		end
+		local digest_command
+		if mp.command_native({name = 'subprocess', capture_stdout = true, playback_only = false, args = {'which', 'sha256sum'}}) then
+			digest_command = 'echo ' .. string.format('%q', expected_digest .. '  ') .. '"$tmp" | sha256sum -c -'
+		elseif mp.command_native({name = 'subprocess', capture_stdout = true, playback_only = false, args = {'which', 'shasum'}}) then
+			digest_command = 'test "$(shasum -a 256 "$tmp" | cut -d " " -f1)" = ' .. string.format('%q', expected_digest)
+		else
+			missing[#missing + 1] = 'sha256sum or shasum'
+		end
 		if #missing > 0 then
 			handle_result(false, {stderr = 'Missing dependencies: ' .. table.concat(missing, ', ')})
 		else
 			local command = 'set -euo pipefail; tmp="$(mktemp)"; trap \'rm -f "$tmp"\' EXIT; ' ..
 				'curl -fsSL --proto =https --tlsv1.2 ' .. string.format('%q', asset_url) .. ' -o "$tmp"; ' ..
-				'echo ' .. string.format('%q', expected_digest .. '  ') .. '"$tmp" | sha256sum -c -; /bin/bash "$tmp"'
+				digest_command .. '; /bin/bash "$tmp"'
 			local env = utils.get_env_list()
 			env[#env + 1] = 'MPV_CONFIG_DIR=' .. config_dir
 			mp.command_native_async({
