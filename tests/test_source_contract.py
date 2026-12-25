@@ -512,5 +512,20 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn('mv "$tmp_file" "$target_file"', helper)
 
 
+    def test_speed_drag_has_bounded_work_and_rejects_invalid_steps(self):
+        self.assertIn("for _ = 1, 1000 do", (ROOT / "elements" / "Speed.lua").read_text(encoding="utf-8"))
+        self.assertIn("if step <= 1 then return speed end", (ROOT / "elements" / "Speed.lua").read_text(encoding="utf-8"))
+        self.assertIn("next_speed == speed_step_next", (ROOT / "elements" / "Speed.lua").read_text(encoding="utf-8"))
+
+    def test_volume_slider_rejects_invalid_step_and_volume_range(self):
+        volume = (ROOT / "elements" / "Volume.lua").read_text(encoding="utf-8")
+        self.assertIn("step <= 0", volume)
+        self.assertIn("maximum ~= maximum", volume)
+        self.assertIn("volume = clamp(0, round(volume / step) * step, maximum)", volume)
+
+    def test_new_notifications_cancel_previous_expiry_timer(self):
+        self.assertIn("local notification_timer", PANELS)
+        self.assertIn("if notification_timer then notification_timer:kill() end", PANELS)
+
 if __name__ == "__main__":
     unittest.main()
