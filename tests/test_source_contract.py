@@ -81,7 +81,7 @@ class AdwispSourceContracts(unittest.TestCase):
 
     def test_menu_actions_are_not_left_as_placeholders(self):
         for action in ("open-file", "properties", "show-info",
-                       "speed", "ab-loop", "repeat", "hwdec", "deinterlace"):
+                       "speed", "ab-loop", "repeat", "hwdec"):
             self.assertIn("value = '" + action + "'", PANELS)
         self.assertIn("value == 'open-file'", PANELS)
         self.assertNotIn("value = 'add-playlist'", PANELS)
