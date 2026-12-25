@@ -15,6 +15,14 @@ fi
 
 mkdir -p "$script_opts_dir"
 
+tmp_file=""
+lock_owned=0
+cleanup() {
+    if [[ -n "$tmp_file" ]]; then rm -f "$tmp_file"; fi
+    if (( lock_owned )); then rmdir "$lock_dir" 2>/dev/null || true; fi
+}
+trap cleanup EXIT
+
 # Serialize palette merges/reloads. Prefer flock; use an atomic mkdir lock
 # on systems without it. A stale mkdir lock is deliberately not auto-deleted.
 if command -v flock >/dev/null 2>&1; then
@@ -25,6 +33,7 @@ else
         printf 'Another Adwisp Matugen reload is running (or a stale lock exists): %s\n' "$lock_dir" >&2
         exit 1
     fi
+    lock_owned=1
 fi
 
 # Validate the generated palette before touching the active configuration.
@@ -69,11 +78,6 @@ fi
 
 tmp_file="$(mktemp "$script_opts_dir/uosc.conf.XXXXXX")"
 backup_file="$target_file.bak"
-cleanup() {
-    if [[ -n "${tmp_file:-}" ]]; then rm -f "$tmp_file"; fi
-    if ! command -v flock >/dev/null 2>&1; then rmdir "$lock_dir" 2>/dev/null || true; fi
-}
-trap cleanup EXIT
 
 if [[ -f "$target_file" ]]; then
     awk '!/^(color|opacity)=/' "$target_file" > "$tmp_file"
