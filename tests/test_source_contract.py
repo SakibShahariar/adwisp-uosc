@@ -408,6 +408,12 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("key:match('session')", FEATURES)
         self.assertIn("authority:find('@', 1, true)", FEATURES)
 
+    def test_history_decodes_encoded_sensitive_url_parameter_names(self):
+        self.assertIn("key = key:gsub('%%(%x%x)', function(hex)", FEATURES)
+        self.assertIn("string.char(tonumber(hex, 16))", FEATURES)
+        self.assertIn("gsub('%+', ' ')", FEATURES)
+        self.assertNotIn(":gsub('%%[%da-f][%da-f]', '')", FEATURES)
+
     def test_history_limit_cycles_from_arbitrary_saved_values(self):
         self.assertIn("if limit > config.history_limit then next_limit = limit break end", FEATURES)
 
