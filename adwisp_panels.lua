@@ -20,7 +20,8 @@ end
 
 --[[ TOP / CONTEXT MENU ]]
 local function show_main_menu()
-	local has_media = mp.get_property_native('path') ~= nil
+	local current_path = mp.get_property_native('path')
+	local has_media = type(current_path) == 'string' and current_path ~= ''
 	local media_selectable = has_media
 	open({
 		type = 'adwisp-main',
