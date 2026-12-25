@@ -85,8 +85,10 @@ local function show_playback_settings()
 			{title = 'Playback speed', hint = string.format('%.2fx', speed),
 				icon = 'speed', value = 'speed'},
 			{separator = true, selectable = false, value = 'ignore'},
-			{title = 'A–B loop', hint = (tonumber(mp.get_property('ab-loop-a')) and tonumber(mp.get_property('ab-loop-b'))) and 'Active · click to clear'
-				or tonumber(mp.get_property('ab-loop-a')) and 'A set · click to set B' or 'Off · click to set A', icon = 'loop', value = 'ab-loop'},
+			{title = 'A–B loop', hint = (tonumber(mp.get_property('ab-loop-a')) and tonumber(mp.get_property('ab-loop-b')))
+				and (tonumber(mp.get_property('ab-loop-b')) > tonumber(mp.get_property('ab-loop-a')) and 'Active · click to clear' or 'Invalid range · click to clear')
+				or tonumber(mp.get_property('ab-loop-a')) and 'A set · click to set B'
+				or tonumber(mp.get_property('ab-loop-b')) and 'B set · click to set A' or 'Off · click to set A', icon = 'loop', value = 'ab-loop'},
 			{title = 'Repeat current file', hint = loop == 'inf' and 'On' or loop == 'no' and 'Off' or ('Loop count: ' .. tostring(loop)), icon = 'repeat', value = 'repeat'},
 			{title = 'Hardware decoding', hint = ({
 				auto = 'Automatic', no = 'Disabled', ['auto-safe'] = 'Automatic (safe)',
@@ -266,13 +268,23 @@ mp.register_script_message('adwisp-panel-action', function(json)
 		local a = tonumber(mp.get_property('ab-loop-a'))
 		local b = tonumber(mp.get_property('ab-loop-b'))
 		local position = num(mp.get_property_native('time-pos'), 0)
-		if not a then
-			check_set(mp.set_property_number('ab-loop-a', position), 'A-B loop start')
-		elseif not b then
-			check_set(mp.set_property_number('ab-loop-b', position), 'A-B loop end')
-		else
+		if a and b then
 			check_set(mp.set_property('ab-loop-a', 'no'), 'A-B loop')
 			check_set(mp.set_property('ab-loop-b', 'no'), 'A-B loop')
+		elseif a then
+			if position <= a then
+				notify('move playback past point A before setting point B')
+			else
+				check_set(mp.set_property_number('ab-loop-b', position), 'A-B loop end')
+			end
+		elseif b then
+			if position >= b then
+				notify('move playback before point B before setting point A')
+			else
+				check_set(mp.set_property_number('ab-loop-a', position), 'A-B loop start')
+			end
+		else
+			check_set(mp.set_property_number('ab-loop-a', position), 'A-B loop start')
 		end
 		show_playback_settings()
 	elseif value == 'repeat' then
