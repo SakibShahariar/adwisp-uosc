@@ -378,6 +378,14 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("title = 'Playback position'", PANELS)
         self.assertNotIn("title = 'Seek preview'", PANELS)
 
+    def test_video_settings_accept_custom_aspect_and_scaler_values(self):
+        self.assertIn("Set custom aspect ratio…", PANELS)
+        self.assertIn("Set custom scaler…", PANELS)
+        self.assertIn("event.menu_id == 'adwisp-custom-aspect'", PANELS)
+        self.assertIn("event.menu_id == 'adwisp-custom-scaler'", PANELS)
+        self.assertIn("width > 0 and height > 0", PANELS)
+        self.assertIn("#query <= 120", PANELS)
+
     def test_video_adjustments_are_direct_actions_not_nested_submenus(self):
         self.assertIn("title = title .. ' +'", PANELS)
         self.assertIn("title = title .. ' −'", PANELS)
