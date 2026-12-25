@@ -24,14 +24,20 @@ end
 function VolumeSlider:get_visibility() return Elements.volume:get_visibility(self) end
 
 function VolumeSlider:set_volume(volume)
-	volume = round(volume / options.volume_step) * options.volume_step
+	local step = tonumber(options.volume_step)
+	local maximum = state.volume_max
+	if type(step) ~= 'number' or step ~= step or step <= 0 or step == math.huge
+		or type(maximum) ~= 'number' or maximum ~= maximum or maximum <= 0 or maximum == math.huge
+		or type(volume) ~= 'number' or volume ~= volume then return end
+	volume = clamp(0, round(volume / step) * step, maximum)
 	if state.volume == volume then return end
-	mp.commandv('set', 'volume', clamp(0, volume, state.volume_max))
+	mp.commandv('set', 'volume', volume)
 end
 
 function VolumeSlider:set_from_cursor()
 	local height = self.by - self.ay - self.border_size * 2
-	if height <= 0 or type(state.volume_max) ~= 'number' or state.volume_max <= 0 then return end
+	if height <= 0 or type(state.volume_max) ~= 'number' or state.volume_max ~= state.volume_max
+		or state.volume_max <= 0 or state.volume_max == math.huge then return end
 	local volume_fraction = (self.by - cursor.y - self.border_size) / height
 	self:set_volume(volume_fraction * state.volume_max)
 end
@@ -49,7 +55,8 @@ end
 function VolumeSlider:on_display() self:update_dimensions() end
 function VolumeSlider:on_options() self:update_dimensions() end
 function VolumeSlider:on_coordinates()
-	if type(state.volume_max) ~= 'number' or state.volume_max <= 0 then return end
+	if type(state.volume_max) ~= 'number' or state.volume_max ~= state.volume_max
+		or state.volume_max <= 0 or state.volume_max == math.huge then return end
 	local width = self.bx - self.ax
 	self.nudge_y = self.by - round((self.by - self.ay) * (100 / state.volume_max))
 	self.nudge_size = round(width * 0.18)
