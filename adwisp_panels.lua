@@ -101,6 +101,7 @@ end
 
 --[[ VIDEO SETTINGS ]]
 local function show_video_settings()
+	local items = {}
 	local function setting(title, prop, icon)
 		local current = mp.get_property_native(prop)
 		local hint = tostring(current or 'default')
@@ -113,36 +114,42 @@ local function show_video_settings()
 				['downscale-big'] = 'Downscale large only',
 			})[current] or hint
 		end
-		return {title = title, hint = hint,
+		items[#items + 1] = {title = title, hint = hint,
 			icon = icon or 'tune', value = 'video:' .. prop}
 	end
 	local function adjustment(title, prop, icon, step)
 		local current = num(mp.get_property_native(prop), 0)
-		return {
-			title = title, hint = tostring(current), icon = icon,
-			items = {
-				{title = 'Increase', value = 'video-adjust:' .. prop .. ':' .. tostring(step)},
-				{title = 'Decrease', value = 'video-adjust:' .. prop .. ':' .. tostring(-step)},
-				{title = 'Reset', value = 'video-adjust:' .. prop .. ':reset'},
-			},
+		local hint = 'Current: ' .. tostring(current)
+		items[#items + 1] = {
+			title = title .. ' +', hint = hint, icon = icon,
+			value = 'video-adjust:' .. prop .. ':' .. tostring(step),
+		}
+		items[#items + 1] = {
+			title = title .. ' −', hint = hint, icon = icon,
+			value = 'video-adjust:' .. prop .. ':' .. tostring(-step),
+		}
+		items[#items + 1] = {
+			title = 'Reset ' .. title:lower(), icon = 'restart_alt',
+			value = 'video-adjust:' .. prop .. ':reset',
 		}
 	end
+
+	setting('Video size', 'video-unscaled', 'fit_screen')
+	setting('Aspect ratio', 'video-aspect-override', 'aspect_ratio')
+	setting('Scaler filter', 'scale', 'transform')
+	setting('Deinterlace', 'deinterlace', 'deinterlace')
+	items[#items + 1] = {separator = true, selectable = false, value = 'ignore'}
+	adjustment('Video zoom', 'video-zoom', 'zoom_in', 0.25)
+	adjustment('Brightness', 'brightness', 'brightness_7', 5)
+	adjustment('Contrast', 'contrast', 'contrast', 5)
+	adjustment('Saturation', 'saturation', 'palette', 5)
+
 	open({
 		type = 'adwisp-video-settings',
 		title = 'Video Settings',
-		footnote = 'Select a setting to adjust it',
+		footnote = 'Use + / − for direct adjustments; reset each value independently',
 		callback = callback(),
-		items = {
-			setting('Video size', 'video-unscaled', 'fit_screen'),
-			setting('Aspect ratio', 'video-aspect-override', 'aspect_ratio'),
-			adjustment('Video zoom', 'video-zoom', 'zoom_in', 0.25),
-			setting('Scaler filter', 'scale', 'transform'),
-			setting('Deinterlace', 'deinterlace', 'deinterlace'),
-			{separator = true, selectable = false, value = 'ignore'},
-			adjustment('Brightness', 'brightness', 'brightness_7', 5),
-			adjustment('Contrast', 'contrast', 'contrast', 5),
-			adjustment('Saturation', 'saturation', 'palette', 5),
-		},
+		items = items,
 	})
 end
 
