@@ -2,50 +2,106 @@
 -- Uses uosc's `open-menu` script message for its UI so there is no second
 -- overlay or competing input system.
 --
--- Features: recent history with resume, local video library with roots and
+-- Features: recent history with resume, local media library with roots and
 -- favourites, a preferences menu, and still-image controls.
 
 local mp = require('mp')
 local utils = require('mp.utils')
 local msg = require('mp.msg')
 
-local function json_file(path, fallback)
+local function read_json_file(path)
 	local file, open_error = io.open(path, 'rb')
-	if not file then
-		if utils.file_info(path) then
-			msg.warn('Adwisp: could not read ' .. path .. ': ' .. tostring(open_error))
-		end
-		return fallback
-	end
+	if not file then return nil, open_error end
 	local contents, read_error = file:read('*a')
 	local close_ok, close_result, close_error = pcall(function() return file:close() end)
 	if type(contents) ~= 'string' or not close_ok or close_result == nil then
-		msg.warn('Adwisp: failed reading ' .. path .. ': ' .. tostring(read_error or close_error))
-		return fallback
+		return nil, read_error or close_error or 'read/close failed'
 	end
 	local data = utils.parse_json(contents)
-	if type(data) ~= 'table' then
-		msg.warn('Adwisp: invalid JSON in ' .. path .. '; using defaults')
-		return fallback
-	end
+	if type(data) ~= 'table' then return nil, 'invalid JSON' end
 	return data
 end
 
-local function save_json(path, data)
-	local file, open_error = io.open(path, 'wb')
-	if not file then
-		msg.error('Adwisp: could not write ' .. path .. ': ' .. tostring(open_error))
-		return false
+local function json_file(path, fallback)
+	local data, read_error = read_json_file(path)
+	if data then return data end
+
+	-- A previous interrupted replacement may have left the last valid copy
+	-- beside the primary file. Prefer that copy over silently defaulting.
+	local backup, backup_error = read_json_file(path .. '.bak')
+	if backup then
+		msg.warn('Adwisp: recovering ' .. path .. ' from its backup')
+		return backup
 	end
-	local ok, result = pcall(function() return file:write(utils.format_json(data)) end)
-	local close_ok, close_result, close_error = pcall(function() return file:close() end)
-	if not ok or result == nil or not close_ok or close_result == nil then
-		msg.error('Adwisp: failed to save ' .. path .. ': ' .. tostring(result or close_error))
-		return false
+
+	if read_error and utils.file_info(path) then
+		msg.warn('Adwisp: could not read ' .. path .. ': ' .. tostring(read_error))
+	elseif backup_error and utils.file_info(path .. '.bak') then
+		msg.warn('Adwisp: backup for ' .. path .. ' is also unreadable: ' .. tostring(backup_error))
 	end
-	return true
+	return fallback
 end
 
+local function save_json(path, data)
+	local ok_encode, contents = pcall(utils.format_json, data)
+	if not ok_encode or type(contents) ~= 'string' or contents == '' then
+		msg.error('Adwisp: could not encode JSON for ' .. path .. ': ' .. tostring(contents))
+		return false
+	end
+
+	-- Keep the temporary file beside the destination so rename stays on the
+	-- same filesystem and is atomic on platforms that support replacement.
+	local suffix = tostring(math.floor(mp.get_time() * 1000)) .. '-' .. tostring(math.random(100000, 999999))
+	local temp_path = path .. '.tmp-' .. suffix
+	local file, open_error = io.open(temp_path, 'wb')
+	if not file then
+		msg.error('Adwisp: could not create temporary file for ' .. path .. ': ' .. tostring(open_error))
+		return false
+	end
+
+	local write_ok, write_result = pcall(function()
+		local result = file:write(contents)
+		if result == nil then return nil end
+		local flushed, flush_error = file:flush()
+		if flushed == nil then error(flush_error or 'flush failed') end
+		return result
+	end)
+	local close_ok, close_result, close_error = pcall(function() return file:close() end)
+	if not write_ok or write_result == nil or not close_ok or close_result == nil then
+		os.remove(temp_path)
+		msg.error('Adwisp: failed writing ' .. path .. ': ' .. tostring(write_result or close_error))
+		return false
+	end
+
+	local renamed, rename_error = os.rename(temp_path, path)
+	if renamed then return true end
+
+	-- Windows may not replace an existing destination. Move the old file to
+	-- a recoverable backup first, then install the fully written temporary.
+	local backup_path = path .. '.bak'
+	local had_original = utils.file_info(path) ~= nil
+	if had_original then
+		os.remove(backup_path)
+		local backed_up, backup_error = os.rename(path, backup_path)
+		if not backed_up then
+			os.remove(temp_path)
+			msg.error('Adwisp: could not preserve previous ' .. path .. ': ' .. tostring(backup_error or rename_error))
+			return false
+		end
+	end
+
+	local installed, install_error = os.rename(temp_path, path)
+	if installed then return true end
+	if had_original then
+		local restored, restore_error = os.rename(backup_path, path)
+		if not restored then
+			msg.error('Adwisp: install failed and backup restoration failed for ' .. path .. ': ' .. tostring(restore_error))
+		end
+	end
+	os.remove(temp_path)
+	msg.error('Adwisp: could not replace ' .. path .. ': ' .. tostring(install_error or rename_error))
+	return false
+end
 local function option_path(name, default)
 	local value = mp.get_property('options/' .. name)
 	if type(value) ~= 'string' or value == '' then value = default end
@@ -302,7 +358,7 @@ local function show_library_menu(path)
 		if #entries == 2 then entries[#entries + 1] = { title = 'No supported media or folders', selectable = false, value = 'ignore', icon = 'info' } end
 	end
 	open_uosc_menu({
-		type = 'adwisp-library', title = path ~= '' and path or 'Video library',
+		type = 'adwisp-library', title = path ~= '' and path or 'Media library',
 		items = entries,
 		callback = {mp.get_script_name(), 'adwisp-feature-action'},
 	})
@@ -373,7 +429,7 @@ local function show_preferences_menu()
 				hint = tostring(config.history_limit),
 				value = 'cycle-limit', icon = 'format_list_numbered',
 			},
-			{ title = 'Open video library', value = 'library', icon = 'folder' },
+			{ title = 'Open media library', value = 'library', icon = 'folder' },
 			{ title = 'Continue watching', value = 'recent', icon = 'play_arrow' },
 			{ title = 'Fit image to window', value = 'image-fit', icon = 'fit_screen' },
 			{ title = 'Reset image zoom', value = 'image-reset', icon = 'restart_alt' },
