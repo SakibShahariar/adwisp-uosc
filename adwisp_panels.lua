@@ -209,10 +209,13 @@ local function show_seek_preview()
 end
 
 --[[ NOTIFICATION TOAST ]]
+local notification_timer
 local function notify(text)
+	if notification_timer then notification_timer:kill() end
 	mp.commandv('script-message-to', 'uosc', 'set', 'adwisp_notification', tostring(text))
 	mp.commandv('script-message-to', 'uosc', 'flash-elements', 'top_bar')
-	mp.add_timeout(2.5, function()
+	notification_timer = mp.add_timeout(2.5, function()
+		notification_timer = nil
 		mp.commandv('script-message-to', 'uosc', 'set', 'adwisp_notification', '')
 	end)
 end
