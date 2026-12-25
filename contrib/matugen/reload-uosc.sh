@@ -38,7 +38,7 @@ if ! awk '
         count = split(line, entries, ",")
         for (i = 1; i <= count; i++) {
             split(entries[i], pair, "=")
-            if (pair[1] !~ /^[a-z_]+$/ || pair[2] !~ /^#[[:xdigit:]]{6}$/ || seen[pair[1]]++) invalid = 1
+            if (pair[1] !~ /^[a-z_]+$/ || length(pair[2]) != 6 || pair[2] ~ /[^[:xdigit:]]/ || seen[pair[1]]++) invalid = 1
         }
         for (i = 1; i <= count; i++) {
             split(entries[i], pair, "=")
