@@ -40,6 +40,17 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("value = 'library-refresh'", FEATURES)
         self.assertIn("search_style = path ~= '' and 'palette' or nil", FEATURES)
 
+    def test_library_cache_is_bounded_and_directory_names_are_sanitized(self):
+        self.assertIn("local library_cache_limit = 64", FEATURES)
+        self.assertIn("if count >= library_cache_limit and oldest_path then", FEATURES)
+        self.assertIn("not name:find('/', 1, true)", FEATURES)
+        self.assertIn("not name:find('\\\\', 1, true)", FEATURES)
+        self.assertIn("not name:find('%z')", FEATURES)
+
+    def test_feature_menu_action_rejects_malformed_json(self):
+        self.assertIn("pcall(utils.parse_json, json)", FEATURES)
+        self.assertIn("ignored malformed feature-menu action", FEATURES)
+
     def test_library_mutations_are_reachable(self):
         for action in ("add-current-root", "favorite-current", "favorite-toggle:",
                        "remove-root:", "remove-favorite:"):
