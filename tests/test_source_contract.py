@@ -454,8 +454,86 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("move playback past point A", PANELS)
         self.assertIn("move playback before point B", PANELS)
 
-    def test_custom_speed_above_presets_does_not_wrap_to_minimum(self):
-        self.assertIn("next_index = next_index or #presets", PANELS)
+    def test_playback_speed_uses_explicit_presets_and_preserves_custom_speed(self):
+        self.assertIn("local function show_speed_menu()", PANELS)
+        self.assertIn("value = 'speed-set:' .. tostring(preset)", PANELS)
+        self.assertIn("Custom speed · %.2fx", PANELS)
+        self.assertIn("local selected = tonumber(value:match('^speed%-set:(.+)
+    def test_settings_landing_page_keeps_track_selection_media_specific(self):
+        self.assertNotIn("{title = 'Audio', icon = 'graphic_eq', value = 'audio-menu'},", PANELS)
+        self.assertNotIn("{title = 'Subtitles', icon = 'subtitles', value = 'subtitle-menu'},", PANELS)
+
+    def test_empty_player_explains_how_to_start_and_disables_media_actions(self):
+        self.assertIn("No media loaded · Open a file or Media Library to begin", PANELS)
+        self.assertIn("selectable = media_selectable", PANELS)
+
+    def test_video_unscaled_preference_survives_file_changes(self):
+        self.assertIn("adwisp-video-unscaled-preference", FEATURES)
+        self.assertIn("config.video_unscaled", FEATURES)
+        self.assertIn("script-message-to', 'adwisp_features', 'adwisp-video-unscaled-preference'", PANELS)
+
+    def test_timeline_drag_cancellation_restores_pause_state(self):
+        self.assertIn("function Timeline:cancel_drag(restore_pause)", TIMELINE)
+        self.assertIn("if restore_pause ~= false then mp.set_property_native('pause', was_paused) end", TIMELINE)
+        self.assertIn("self:cancel_drag()", TIMELINE)
+
+    def test_element_destruction_cancels_owned_async_resources(self):
+        self.assertIn("self._flash_out_timer:kill()", (ROOT / "elements" / "Element.lua").read_text(encoding="utf-8"))
+        self.assertIn("self:tween_stop()", (ROOT / "elements" / "Element.lua").read_text(encoding="utf-8"))
+        self.assertIn("if self.destroyed then return end", (ROOT / "elements" / "Element.lua").read_text(encoding="utf-8"))
+
+    def test_updater_output_is_bounded_for_compact_windows(self):
+        self.assertIn("while #lines > 4 do table.remove(lines, 1) end", UPDATER)
+        self.assertIn("self.output = table.concat(lines, '\\\\N')", UPDATER)
+
+    def test_updater_uses_semver_and_requires_verified_installer_digest(self):
+        self.assertIn("local function is_newer_version", UPDATER)
+        self.assertIn("expected_digest", UPDATER)
+        self.assertIn("sha256sum -c -", UPDATER)
+        self.assertIn("Get-FileHash -Algorithm SHA256", UPDATER)
+        self.assertNotIn("curl -fsSL --proto =https --tlsv1.2 ' .. string.format('%q', asset_url) .. ' | /bin/bash", UPDATER)
+
+    def test_accessibility_documentation_does_not_claim_native_widget_support(self):
+        self.assertIn("Screen readers", README)
+        self.assertIn("native GTK accessibility roles", README)
+        self.assertIn("Dedicated touch gestures", README)
+        self.assertIn("ASS-rendered overlay", README)
+
+    def test_matugen_waits_for_uosc_reload_handler_completion(self):
+        helper = (ROOT / "contrib" / "matugen" / "reload-uosc.sh").read_text(encoding="utf-8")
+        self.assertIn("user-data/uosc/reload-generation", MAIN)
+        self.assertIn("local reload_generation = mp.get_property_number('user-data/uosc/reload-generation', 0)", MAIN)
+        self.assertIn("current > before", helper)
+        self.assertIn("did not confirm applying the new options", helper)
+
+    def test_matugen_validates_palette_and_serializes_reload(self):
+        helper = (ROOT / "contrib" / "matugen" / "reload-uosc.sh").read_text(encoding="utf-8")
+        self.assertIn("flock -x 9", helper)
+        self.assertIn("length(pair[2]) != 6", helper)
+        self.assertIn("active uosc.conf was not changed", helper)
+        self.assertIn('mv "$tmp_file" "$target_file"', helper)
+
+
+    def test_speed_drag_has_bounded_work_and_rejects_invalid_steps(self):
+        self.assertIn("for _ = 1, 1000 do", (ROOT / "elements" / "Speed.lua").read_text(encoding="utf-8"))
+        self.assertIn("if step <= 1 then return speed end", (ROOT / "elements" / "Speed.lua").read_text(encoding="utf-8"))
+        self.assertIn("next_speed == speed_step_next", (ROOT / "elements" / "Speed.lua").read_text(encoding="utf-8"))
+
+    def test_volume_slider_rejects_invalid_step_and_volume_range(self):
+        volume = (ROOT / "elements" / "Volume.lua").read_text(encoding="utf-8")
+        self.assertIn("step <= 0", volume)
+        self.assertIn("maximum ~= maximum", volume)
+        self.assertIn("volume = clamp(0, round(volume / step) * step, maximum)", volume)
+
+    def test_new_notifications_cancel_previous_expiry_timer(self):
+        self.assertIn("local notification_timer", PANELS)
+        self.assertIn("if notification_timer then notification_timer:kill() end", PANELS)
+
+if __name__ == "__main__":
+    unittest.main()
+))", PANELS)
+        self.assertIn("selected >= 0.1 and selected <= 100", PANELS)
+        self.assertIn("elseif value == 'speed' then\n\t\tshow_speed_menu()", PANELS)
 
     def test_settings_landing_page_keeps_track_selection_media_specific(self):
         self.assertNotIn("{title = 'Audio', icon = 'graphic_eq', value = 'audio-menu'},", PANELS)
