@@ -495,6 +495,16 @@ local function change_zoom(delta)
 end
 
 local function fit_image()
+	-- Fit explicitly returns the image to window-scaled mode as well as
+	-- clearing user zoom/pan offsets.
+	mp.set_property('video-unscaled', 'no')
+	mp.set_property('video-zoom', 0)
+	mp.set_property_number('video-pan-x', 0)
+	mp.set_property_number('video-pan-y', 0)
+end
+
+local function reset_image_zoom()
+	-- Reset zoom without changing the user's selected sizing mode.
 	mp.set_property('video-zoom', 0)
 	mp.set_property_number('video-pan-x', 0)
 	mp.set_property_number('video-pan-y', 0)
@@ -598,7 +608,7 @@ mp.register_script_message('adwisp-feature-action', function(json)
 	elseif value == 'image-fit' then
 		fit_image()
 	elseif value == 'image-reset' then
-		fit_image()
+		reset_image_zoom()
 	elseif value == 'noop' then
 		-- informational row
 	end
