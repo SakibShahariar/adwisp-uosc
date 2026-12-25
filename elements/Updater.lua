@@ -178,11 +178,15 @@ function Updater:check()
 			self.release = release
 			local asset_name = state.platform == 'windows'
 				and 'adwisp-install-windows.ps1' or 'adwisp-install-unix.sh'
-			local has_installer = false
+			local has_installer, has_verified_installer = false, false
 			for _, asset in ipairs(release.assets) do
-				if type(asset) == 'table' and asset.name == asset_name then has_installer = true break end
+				if type(asset) == 'table' and asset.name == asset_name then
+					has_installer = true
+					local digest = type(asset.digest) == 'string' and asset.digest:match('^sha256:([%da-fA-F]+)$') or nil
+					if digest and #digest == 64 then has_verified_installer = true end
+				end
 			end
-			self.update_available = newer_release and has_installer
+			self.update_available = newer_release and has_verified_installer
 			self:append_output('Response: 200 OK')
 			self:append_output('Current Adwisp version: ' .. adwisp_version)
 			self:append_output('Latest Adwisp version: ' .. release.tag_name)
@@ -193,7 +197,9 @@ function Updater:check()
 				self.selected_button_index = 1
 			elseif newer_release then
 				self.state = 'error'
-				self.title = t('A newer Adwisp release exists, but its installer asset is missing.')
+				self.title = has_installer
+					and t('A newer release exists, but its installer has no valid SHA-256 digest.')
+					or t('A newer Adwisp release exists, but its installer asset is missing.')
 				self.buttons = {self.changelog_button, self.close_button}
 				self.selected_button_index = 1
 			else
