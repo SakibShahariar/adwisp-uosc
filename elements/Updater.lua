@@ -308,10 +308,13 @@ function Updater:update()
 		if #missing > 0 then
 			handle_result(false, {stderr = 'Missing dependencies: ' .. table.concat(missing, ', ')})
 		else
+			-- Keep release metadata out of shell source. Even %q-style shell
+			-- quoting is unsafe for command substitutions inside double quotes.
 			local command = 'set -euo pipefail; tmp="$(mktemp)"; trap \'rm -f "$tmp"\' EXIT; ' ..
-				'curl -fsSL --proto =https --tlsv1.2 ' .. string.format('%q', asset_url) .. ' -o "$tmp"; ' ..
+				'curl -fsSL --proto =https --tlsv1.2 "$ADWISP_INSTALLER_URL" -o "$tmp"; ' ..
 				digest_command .. '; /bin/bash "$tmp"'
 			local env = utils.get_env_list()
+			env[#env + 1] = 'ADWISP_INSTALLER_URL=' .. asset_url
 			env[#env + 1] = 'MPV_CONFIG_DIR=' .. config_dir
 			mp.command_native_async({
 				name = 'subprocess', capture_stderr = true, capture_stdout = true,
