@@ -367,7 +367,7 @@ local function read_library_directory(path, force_refresh)
 		local result = {}
 		for _, name in ipairs(names) do
 			if type(name) == 'string' and name ~= '' and name ~= '.' and name ~= '..'
-				and not name:find('/', 1, true) and not name:find('\\\\', 1, true)
+				and not name:find('/', 1, true) and not name:find('\\', 1, true)
 				and not name:find('%z') then
 				result[#result + 1] = name
 			end
