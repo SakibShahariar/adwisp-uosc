@@ -128,8 +128,9 @@ do
 		{key = 'preferences_path', default = option_path('adwisp-preferences-file', '~~/adwisp-preferences.json')},
 	}
 	local seen = {}
+	local is_windows = package and package.config and package.config:sub(1, 1) == '\\'
 	local function path_key(path)
-		return state.platform == 'windows' and path:lower() or path
+		return is_windows and path:lower() or path
 	end
 	for _, item in ipairs(paths) do
 		local key = path_key(config[item.key])
