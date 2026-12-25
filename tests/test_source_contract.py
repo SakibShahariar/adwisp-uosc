@@ -475,6 +475,11 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("if restore_pause ~= false then mp.set_property_native('pause', was_paused) end", TIMELINE)
         self.assertIn("self:cancel_drag()", TIMELINE)
 
+    def test_timeline_thumbnail_ipc_is_rate_limited(self):
+        self.assertIn("now - self.last_thumbnail_request_time >= 1 / 30", TIMELINE)
+        self.assertIn("self.last_thumbnail_request_time = now", TIMELINE)
+        self.assertIn("self.last_thumbnail_request_time = nil", TIMELINE)
+
     def test_element_destruction_cancels_owned_async_resources(self):
         self.assertIn("self._flash_out_timer:kill()", (ROOT / "elements" / "Element.lua").read_text(encoding="utf-8"))
         self.assertIn("self:tween_stop()", (ROOT / "elements" / "Element.lua").read_text(encoding="utf-8"))
