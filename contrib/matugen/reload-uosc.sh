@@ -25,8 +25,6 @@ else
         printf 'Another Adwisp Matugen reload is running (or a stale lock exists): %s\n' "$lock_dir" >&2
         exit 1
     fi
-    cleanup_lock() { rmdir "$lock_dir" 2>/dev/null || true; }
-    trap cleanup_lock EXIT
 fi
 
 # Validate the generated palette before touching the active configuration.
@@ -38,7 +36,6 @@ if ! awk '
         colors++
         line = substr($0, 7)
         count = split(line, entries, ",")
-        delete seen
         for (i = 1; i <= count; i++) {
             split(entries[i], pair, "=")
             if (pair[1] !~ /^[a-z_]+$/ || pair[2] !~ /^#[[:xdigit:]]{6}$/ || seen[pair[1]]++) invalid = 1
@@ -72,7 +69,12 @@ fi
 
 tmp_file="$(mktemp "$script_opts_dir/uosc.conf.XXXXXX")"
 backup_file="$target_file.bak"
-cleanup() { rm -f "$tmp_file"; }
+cleanup() {
+    [[ -n "${tmp_file:-}" ]] && rm -f "$tmp_file"
+    if [[ ! -x "$(command -v flock 2>/dev/null || true)" ]]; then
+        rmdir "$lock_dir" 2>/dev/null || true
+    fi
+}
 trap cleanup EXIT
 
 if [[ -f "$target_file" ]]; then
@@ -85,7 +87,7 @@ if [[ -f "$target_file" ]]; then
     cp -p "$target_file" "$backup_file"
 fi
 mv -f "$tmp_file" "$target_file"
-trap - EXIT
+tmp_file=""
 
 if [[ ! -S "$socket" ]]; then
     printf 'Adwisp colors saved; no mpv IPC socket at %s (reload on next launch).\n' "$socket"
