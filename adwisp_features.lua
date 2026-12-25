@@ -196,7 +196,21 @@ local function contains_sensitive_url_data(path)
 	local authority = path:match('^%a[%w+.-]*://([^/%?#]+)')
 	if authority and authority:find('@', 1, true) then return true end
 	local query = path:match('%?([^#]*)')
-	local fragment = path:match('#(.*)
+	local fragment = path:match('#(.*)$')
+	local function has_sensitive_parameter(parameters)
+		if not parameters then return false end
+		for pair in parameters:gmatch('[^&]+') do
+			local key = (pair:match('^([^=]+)') or pair):lower():gsub('%%[%da-f][%da-f]', '')
+			if key:match('token') or key:match('secret') or key:match('password')
+				or key:match('signature') or key:match('credential') or key:match('session')
+				or key:match('authorization') or key == 'auth' or key == 'key'
+				or key == 'api_key' or key == 'apikey' then
+				return true
+			end
+		end
+		return false
+	end
+	return has_sensitive_parameter(query) or has_sensitive_parameter(fragment)
 end
 
 do
