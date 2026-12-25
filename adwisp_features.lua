@@ -128,13 +128,26 @@ do
 		{key = 'preferences_path', default = option_path('adwisp-preferences-file', '~~/adwisp-preferences.json')},
 	}
 	local seen = {}
+	local function path_key(path)
+		return state.platform == 'windows' and path:lower() or path
+	end
 	for _, item in ipairs(paths) do
-		local path = config[item.key]
-		if seen[path] then
-			msg.warn('Adwisp: ' .. item.key .. ' collides with ' .. seen[path] .. '; using its default path')
-			config[item.key] = item.default
+		local key = path_key(config[item.key])
+		if seen[key] then
+			msg.warn('Adwisp: ' .. item.key .. ' collides with ' .. seen[key] .. '; selecting a separate default path')
+			local suffix = item.key:gsub('_path$', ''):gsub('_', '-')
+			local fallback = item.default:gsub('%.json$', '-' .. suffix .. '.json')
+			local fallback_key = path_key(fallback)
+			local index = 2
+			while seen[fallback_key] do
+				fallback = item.default:gsub('%.json$', '-' .. suffix .. '-' .. index .. '.json')
+				fallback_key = path_key(fallback)
+				index = index + 1
+			end
+			config[item.key] = fallback
+			key = fallback_key
 		end
-		seen[config[item.key]] = item.key
+		seen[key] = item.key
 	end
 end
 do
