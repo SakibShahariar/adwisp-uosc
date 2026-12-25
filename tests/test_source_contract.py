@@ -120,6 +120,11 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertNotIn("api.github.com/repos/tomasklaen/uosc/releases/latest", UPDATER)
         self.assertNotIn("raw.githubusercontent.com/tomasklaen/uosc", UPDATER)
 
+    def test_unix_updater_does_not_interpolate_release_url_into_shell_source(self):
+        self.assertIn('"$ADWISP_INSTALLER_URL"', UPDATER)
+        self.assertIn('"ADWISP_INSTALLER_URL=" .. asset_url', UPDATER)
+        self.assertNotIn("string.format('%q', asset_url)", UPDATER)
+
 
     def test_adwisp_semantic_theme_roles_are_configurable(self):
         for role in ("surface", "surface_variant", "hover", "selected", "accent",
