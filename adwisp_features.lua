@@ -190,14 +190,16 @@ end
 
 local function contains_sensitive_url_data(path)
 	if type(path) ~= 'string' or not path:match('^%a[%w+.-]*://') then return false end
+	local authority = path:match('^%a[%w+.-]*://([^/%?#]+)')
+	if authority and authority:find('@', 1, true) then return true end
 	local query = path:match('%?([^#]*)')
 	if not query then return false end
 	for pair in query:gmatch('[^&]+') do
-		local key = pair:match('^([^=]+)') or pair
-		key = key:lower():gsub('%%[%da-f][%da-f]', '')
+		local key = (pair:match('^([^=]+)') or pair):lower():gsub('%%[%da-f][%da-f]', '')
 		if key:match('token') or key:match('secret') or key:match('password')
-			or key:match('signature') or key:match('credential') or key == 'auth'
-			or key == 'key' or key == 'api_key' then
+			or key:match('signature') or key:match('credential') or key:match('session')
+			or key:match('authorization') or key == 'auth' or key == 'key'
+			or key == 'api_key' or key == 'apikey' then
 			return true
 		end
 	end
