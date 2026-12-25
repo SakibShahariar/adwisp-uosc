@@ -70,10 +70,8 @@ fi
 tmp_file="$(mktemp "$script_opts_dir/uosc.conf.XXXXXX")"
 backup_file="$target_file.bak"
 cleanup() {
-    [[ -n "${tmp_file:-}" ]] && rm -f "$tmp_file"
-    if [[ ! -x "$(command -v flock 2>/dev/null || true)" ]]; then
-        rmdir "$lock_dir" 2>/dev/null || true
-    fi
+    if [[ -n "${tmp_file:-}" ]]; then rm -f "$tmp_file"; fi
+    if ! command -v flock >/dev/null 2>&1; then rmdir "$lock_dir" 2>/dev/null || true; fi
 }
 trap cleanup EXIT
 
@@ -86,7 +84,7 @@ cat "$generated_file" >> "$tmp_file"
 if [[ -f "$target_file" ]]; then
     cp -p "$target_file" "$backup_file"
 fi
-mv -f "$tmp_file" "$target_file"
+mv "$tmp_file" "$target_file"
 tmp_file=""
 
 if [[ ! -S "$socket" ]]; then
