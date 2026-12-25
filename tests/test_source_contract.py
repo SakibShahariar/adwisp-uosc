@@ -376,6 +376,12 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("title = 'Playback position'", PANELS)
         self.assertNotIn("title = 'Seek preview'", PANELS)
 
+    def test_video_adjustments_are_direct_actions_not_nested_submenus(self):
+        self.assertIn("title = title .. ' +'", PANELS)
+        self.assertIn("title = title .. ' −'", PANELS)
+        self.assertIn("title = 'Reset ' .. title:lower()", PANELS)
+        self.assertIn("Use + / − for direct adjustments", PANELS)
+
     def test_deinterlace_has_one_video_settings_owner_and_friendly_state(self):
         self.assertIn("setting('Deinterlace', 'deinterlace'", PANELS)
         self.assertIn("hint = current == true and 'On' or 'Off'", PANELS)
