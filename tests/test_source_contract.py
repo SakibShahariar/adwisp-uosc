@@ -42,6 +42,8 @@ class AdwispSourceContracts(unittest.TestCase):
 
     def test_library_cache_is_bounded_and_directory_names_are_sanitized(self):
         self.assertIn("local library_cache_limit = 64", FEATURES)
+        self.assertIn("if force_refresh then", FEATURES)
+        self.assertIn("library_cache[path] = nil", FEATURES)
         self.assertIn("if count >= library_cache_limit and oldest_path then", FEATURES)
         self.assertIn("not name:find('/', 1, true)", FEATURES)
         self.assertIn("not name:find('\\\\', 1, true)", FEATURES)
