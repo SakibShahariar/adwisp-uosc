@@ -336,6 +336,277 @@ mp.register_script_message('adwisp-panel-action', function(json)
 		show_speed_menu()
 	elseif value:match('^speed%-set:') then
 		local selected = tonumber(value:match('^speed%-set:(.+)
+		local a = tonumber(mp.get_property('ab-loop-a'))
+		local b = tonumber(mp.get_property('ab-loop-b'))
+		local position = num(mp.get_property_native('time-pos'), 0)
+		if a and b then
+			check_set(mp.set_property('ab-loop-a', 'no'), 'A-B loop')
+			check_set(mp.set_property('ab-loop-b', 'no'), 'A-B loop')
+		elseif a then
+			if position <= a then
+				notify('move playback past point A before setting point B')
+			else
+				check_set(mp.set_property_number('ab-loop-b', position), 'A-B loop end')
+			end
+		elseif b then
+			if position >= b then
+				notify('move playback before point B before setting point A')
+			else
+				check_set(mp.set_property_number('ab-loop-a', position), 'A-B loop start')
+			end
+		else
+			check_set(mp.set_property_number('ab-loop-a', position), 'A-B loop start')
+		end
+		show_playback_settings()
+	elseif value == 'repeat' then
+		local loop = mp.get_property('loop-file') or 'no'
+		check_set(mp.set_property('loop-file', loop == 'no' and 'inf' or 'no'), 'repeat mode')
+		show_playback_settings()
+	elseif value == 'hwdec' then
+		local modes = {'auto', 'no', 'auto-safe', 'auto-copy'}
+		local current = mp.get_property('hwdec') or 'auto'
+		local next_index = 1
+		for index, mode in ipairs(modes) do
+			if mode == current then next_index = index % #modes + 1 break end
+		end
+		check_set(mp.set_property('hwdec', modes[next_index]), 'hardware decoding')
+		show_playback_settings()
+	elseif value == 'deinterlace' then
+		check_set(mp.set_property_native('deinterlace', mp.get_property_native('deinterlace') ~= true), 'deinterlace')
+		show_playback_settings()
+	elseif value == 'remove-playlist' then
+		local count = num(mp.get_property_native('playlist-count'), 0)
+		if count > 0 then mp.commandv('playlist-remove', 'current') else notify('playlist is empty') end
+	elseif value == 'properties' then
+		local path = mp.get_property('path') or 'No file loaded'
+		local title = mp.get_property('media-title') or ''
+		local duration = num(mp.get_property_native('duration'), 0)
+		local video = mp.get_property_native('video-params') or {}
+		local dimensions = type(video) == 'table' and video.w and video.h
+			and (tostring(video.w) .. ' × ' .. tostring(video.h)) or 'Unknown'
+		local details = table.concat({
+			'File: ' .. path,
+			'Title: ' .. title,
+			'Duration: ' .. string.format('%.0f seconds', duration),
+			'Resolution: ' .. dimensions,
+		}, '\n')
+		mp.commandv('show-text', details, 7000)
+	elseif value == 'show-info' then
+		mp.commandv('script-binding', 'stats/display-stats-toggle')
+	elseif value == 'preferences' then
+		mp.commandv('script-message-to', 'adwisp_features', 'adwisp-preferences')
+	elseif value == 'open-file' then
+		run_menu('open-file')
+	elseif value == 'file-location' then
+		mp.commandv('script-binding', 'uosc/show-in-directory')
+	elseif value:match('^video%-adjust:') then
+		local prop, amount = value:match('^video%-adjust:([^:]+):(.+)$')
+		if prop and amount then
+			if amount == 'reset' then
+				check_set(mp.set_property_number(prop, 0), prop)
+			else
+				local step = tonumber(amount)
+				local current = num(mp.get_property_native(prop), 0)
+				local limit = prop == 'video-zoom' and 4 or 100
+				if step then check_set(mp.set_property_number(prop, math.max(-limit, math.min(limit, current + step))), prop) end
+			end
+		end
+		show_video_settings()
+	elseif value:match('^video:') then
+		local prop = value:sub(7)
+		if prop == 'video-unscaled' then
+			local choices = {'no', 'yes', 'downscale-big'}
+			local current = mp.get_property(prop) or 'no'
+			local next_index = 1
+			for index, choice in ipairs(choices) do
+				if choice == current then next_index = index % #choices + 1 break end
+			end
+			local selected = choices[next_index]
+			if check_set(mp.set_property(prop, selected), prop) then
+				mp.commandv('script-message-to', 'adwisp_features', 'adwisp-video-unscaled-preference', selected)
+			end
+		elseif prop == 'video-aspect-override' then
+			local choices = {'no', '16:9', '4:3', '2.35:1'}
+			local current = mp.get_property(prop) or 'no'
+			local next_index = 1
+			for index, choice in ipairs(choices) do
+				if choice == current then next_index = index % #choices + 1 break end
+			end
+			check_set(mp.set_property(prop, choices[next_index]), prop)
+		elseif prop == 'scale' then
+			local choices = {'bilinear', 'bicubic', 'spline36', 'lanczos'}
+			local current = mp.get_property(prop) or 'bilinear'
+			local next_index = 1
+			for index, choice in ipairs(choices) do
+				if choice == current then next_index = index % #choices + 1 break end
+			end
+			check_set(mp.set_property(prop, choices[next_index]), prop)
+		elseif prop == 'deinterlace' then
+			check_set(mp.set_property_native(prop, mp.get_property_native(prop) ~= true), prop)
+		end
+		show_video_settings()
+	elseif value:match('^uosc/') or value:match('^audio%-') or value:match('^subtitle%-') then
+		run_menu(value)
+	end
+end)
+
+mp.register_script_message('adwisp-main-menu', show_main_menu)
+mp.register_script_message('adwisp-playback-settings', show_playback_settings)
+mp.register_script_message('adwisp-video-settings', show_video_settings)
+mp.register_script_message('adwisp-settings', show_settings)
+mp.register_script_message('adwisp-seek-preview', show_seek_preview)
+mp.register_script_message('adwisp-notify', function(text) notify(text or '') end)
+
+mp.add_key_binding('CTRL+ALT+M', 'adwisp-main-menu', show_main_menu)
+mp.add_key_binding('CTRL+ALT+F4', 'adwisp-settings', show_settings)
+mp.add_key_binding('CTRL+ALT+F6', 'adwisp-playback-settings', show_playback_settings)
+mp.add_key_binding('CTRL+ALT+F7', 'adwisp-video-settings', show_video_settings)
+
+mp.register_event('file-loaded', function()
+	local title = mp.get_property_native('media-title')
+	if title then notify('Now playing: ' .. tostring(title)) end
+end)
+))
+		if selected and selected >= 0.1 and selected <= 100 then
+			check_set(mp.set_property_number('speed', selected), 'playback speed')
+		end
+		show_speed_menu()
+	elseif value == 'ab-loop' then
+		local a = tonumber(mp.get_property('ab-loop-a'))
+		local b = tonumber(mp.get_property('ab-loop-b'))
+		local position = num(mp.get_property_native('time-pos'), 0)
+		if a and b then
+			check_set(mp.set_property('ab-loop-a', 'no'), 'A-B loop')
+			check_set(mp.set_property('ab-loop-b', 'no'), 'A-B loop')
+		elseif a then
+			if position <= a then
+				notify('move playback past point A before setting point B')
+			else
+				check_set(mp.set_property_number('ab-loop-b', position), 'A-B loop end')
+			end
+		elseif b then
+			if position >= b then
+				notify('move playback before point B before setting point A')
+			else
+				check_set(mp.set_property_number('ab-loop-a', position), 'A-B loop start')
+			end
+		else
+			check_set(mp.set_property_number('ab-loop-a', position), 'A-B loop start')
+		end
+		show_playback_settings()
+	elseif value == 'repeat' then
+		local loop = mp.get_property('loop-file') or 'no'
+		check_set(mp.set_property('loop-file', loop == 'no' and 'inf' or 'no'), 'repeat mode')
+		show_playback_settings()
+	elseif value == 'hwdec' then
+		local modes = {'auto', 'no', 'auto-safe', 'auto-copy'}
+		local current = mp.get_property('hwdec') or 'auto'
+		local next_index = 1
+		for index, mode in ipairs(modes) do
+			if mode == current then next_index = index % #modes + 1 break end
+		end
+		check_set(mp.set_property('hwdec', modes[next_index]), 'hardware decoding')
+		show_playback_settings()
+	elseif value == 'deinterlace' then
+		check_set(mp.set_property_native('deinterlace', mp.get_property_native('deinterlace') ~= true), 'deinterlace')
+		show_playback_settings()
+	elseif value == 'remove-playlist' then
+		local count = num(mp.get_property_native('playlist-count'), 0)
+		if count > 0 then mp.commandv('playlist-remove', 'current') else notify('playlist is empty') end
+	elseif value == 'properties' then
+		local path = mp.get_property('path') or 'No file loaded'
+		local title = mp.get_property('media-title') or ''
+		local duration = num(mp.get_property_native('duration'), 0)
+		local video = mp.get_property_native('video-params') or {}
+		local dimensions = type(video) == 'table' and video.w and video.h
+			and (tostring(video.w) .. ' × ' .. tostring(video.h)) or 'Unknown'
+		local details = table.concat({
+			'File: ' .. path,
+			'Title: ' .. title,
+			'Duration: ' .. string.format('%.0f seconds', duration),
+			'Resolution: ' .. dimensions,
+		}, '\n')
+		mp.commandv('show-text', details, 7000)
+	elseif value == 'show-info' then
+		mp.commandv('script-binding', 'stats/display-stats-toggle')
+	elseif value == 'preferences' then
+		mp.commandv('script-message-to', 'adwisp_features', 'adwisp-preferences')
+	elseif value == 'open-file' then
+		run_menu('open-file')
+	elseif value == 'file-location' then
+		mp.commandv('script-binding', 'uosc/show-in-directory')
+	elseif value:match('^video%-adjust:') then
+		local prop, amount = value:match('^video%-adjust:([^:]+):(.+)$')
+		if prop and amount then
+			if amount == 'reset' then
+				check_set(mp.set_property_number(prop, 0), prop)
+			else
+				local step = tonumber(amount)
+				local current = num(mp.get_property_native(prop), 0)
+				local limit = prop == 'video-zoom' and 4 or 100
+				if step then check_set(mp.set_property_number(prop, math.max(-limit, math.min(limit, current + step))), prop) end
+			end
+		end
+		show_video_settings()
+	elseif value:match('^video:') then
+		local prop = value:sub(7)
+		if prop == 'video-unscaled' then
+			local choices = {'no', 'yes', 'downscale-big'}
+			local current = mp.get_property(prop) or 'no'
+			local next_index = 1
+			for index, choice in ipairs(choices) do
+				if choice == current then next_index = index % #choices + 1 break end
+			end
+			local selected = choices[next_index]
+			if check_set(mp.set_property(prop, selected), prop) then
+				mp.commandv('script-message-to', 'adwisp_features', 'adwisp-video-unscaled-preference', selected)
+			end
+		elseif prop == 'video-aspect-override' then
+			local choices = {'no', '16:9', '4:3', '2.35:1'}
+			local current = mp.get_property(prop) or 'no'
+			local next_index = 1
+			for index, choice in ipairs(choices) do
+				if choice == current then next_index = index % #choices + 1 break end
+			end
+			check_set(mp.set_property(prop, choices[next_index]), prop)
+		elseif prop == 'scale' then
+			local choices = {'bilinear', 'bicubic', 'spline36', 'lanczos'}
+			local current = mp.get_property(prop) or 'bilinear'
+			local next_index = 1
+			for index, choice in ipairs(choices) do
+				if choice == current then next_index = index % #choices + 1 break end
+			end
+			check_set(mp.set_property(prop, choices[next_index]), prop)
+		elseif prop == 'deinterlace' then
+			check_set(mp.set_property_native(prop, mp.get_property_native(prop) ~= true), prop)
+		end
+		show_video_settings()
+	elseif value:match('^uosc/') or value:match('^audio%-') or value:match('^subtitle%-') then
+		run_menu(value)
+	end
+end)
+
+mp.register_script_message('adwisp-main-menu', show_main_menu)
+mp.register_script_message('adwisp-playback-settings', show_playback_settings)
+mp.register_script_message('adwisp-video-settings', show_video_settings)
+mp.register_script_message('adwisp-settings', show_settings)
+mp.register_script_message('adwisp-seek-preview', show_seek_preview)
+mp.register_script_message('adwisp-notify', function(text) notify(text or '') end)
+
+mp.add_key_binding('CTRL+ALT+M', 'adwisp-main-menu', show_main_menu)
+mp.add_key_binding('CTRL+ALT+F4', 'adwisp-settings', show_settings)
+mp.add_key_binding('CTRL+ALT+F6', 'adwisp-playback-settings', show_playback_settings)
+mp.add_key_binding('CTRL+ALT+F7', 'adwisp-video-settings', show_video_settings)
+
+mp.register_event('file-loaded', function()
+	local title = mp.get_property_native('media-title')
+	if title then notify('Now playing: ' .. tostring(title)) end
+end)
+))
+		if selected and selected >= 0.1 and selected <= 100 then
+			mp.set_property_number('speed', selected)
+			show_speed_menu()
+		end
 	elseif value == 'ab-loop' then
 		local a = tonumber(mp.get_property('ab-loop-a'))
 		local b = tonumber(mp.get_property('ab-loop-b'))
