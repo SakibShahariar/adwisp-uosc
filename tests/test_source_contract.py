@@ -515,6 +515,12 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("current > before", helper)
         self.assertIn("did not confirm applying the new options", helper)
 
+    def test_thumbfast_metadata_is_validated_without_throwing(self):
+        self.assertIn("local parse_ok, data = pcall(utils.parse_json, json)", MAIN)
+        self.assertIn("type(data.width) ~= 'number'", MAIN)
+        self.assertIn("data.width ~= data.width", MAIN)
+        self.assertIn("thumbfast-info: ignored invalid thumbnail information", MAIN)
+
     def test_matugen_validates_palette_and_serializes_reload(self):
         helper = (ROOT / "contrib" / "matugen" / "reload-uosc.sh").read_text(encoding="utf-8")
         self.assertIn("flock -x 9", helper)
