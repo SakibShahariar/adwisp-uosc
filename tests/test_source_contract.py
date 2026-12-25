@@ -457,7 +457,7 @@ class AdwispSourceContracts(unittest.TestCase):
     def test_matugen_waits_for_uosc_reload_handler_completion(self):
         helper = (ROOT / "contrib" / "matugen" / "reload-uosc.sh").read_text(encoding="utf-8")
         self.assertIn("user-data/uosc/reload-generation", MAIN)
-        self.assertIn("local reload_generation = 0", MAIN)
+        self.assertIn("local reload_generation = mp.get_property_number('user-data/uosc/reload-generation', 0)", MAIN)
         self.assertIn("current > before", helper)
         self.assertIn("did not confirm applying the new options", helper)
 
