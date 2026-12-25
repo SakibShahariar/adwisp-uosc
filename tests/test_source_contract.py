@@ -403,6 +403,12 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("Get-FileHash -Algorithm SHA256", UPDATER)
         self.assertNotIn("curl -fsSL --proto =https --tlsv1.2 ' .. string.format('%q', asset_url) .. ' | /bin/bash", UPDATER)
 
+    def test_accessibility_documentation_does_not_claim_native_widget_support(self):
+        self.assertIn("Screen readers", README)
+        self.assertIn("native GTK accessibility roles", README)
+        self.assertIn("Dedicated touch gestures", README)
+        self.assertIn("ASS-rendered overlay", README)
+
     def test_matugen_validates_palette_and_serializes_reload(self):
         helper = (ROOT / "contrib" / "matugen" / "reload-uosc.sh").read_text(encoding="utf-8")
         self.assertIn("flock -x 9", helper)
