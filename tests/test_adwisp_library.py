@@ -31,6 +31,11 @@ class AdwispLibraryContracts(unittest.TestCase):
         self.assertIn("hint = available and 'root' or 'unavailable'", SOURCE)
         self.assertIn("selectable = available", SOURCE)
 
+    def test_navigation_stays_inside_the_selected_library_root(self):
+        self.assertIn("local library_browse_root = ''", SOURCE)
+        self.assertIn("if library_browse_path == '' then library_browse_root = target end", SOURCE)
+        self.assertIn("if path ~= library_browse_root then", SOURCE)
+
 
 if __name__ == "__main__":
     unittest.main()
