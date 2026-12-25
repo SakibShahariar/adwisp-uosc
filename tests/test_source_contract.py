@@ -348,6 +348,11 @@ class AdwispSourceContracts(unittest.TestCase):
     def test_history_limit_cycles_from_arbitrary_saved_values(self):
         self.assertIn("if limit > config.history_limit then next_limit = limit break end", FEATURES)
 
+    def test_image_fit_and_zoom_reset_have_distinct_sizing_semantics(self):
+        self.assertIn("mp.set_property('video-unscaled', 'no')", FEATURES)
+        self.assertIn("local function reset_image_zoom()", FEATURES)
+        self.assertIn("elseif value == 'image-reset' then\n\t\treset_image_zoom()", FEATURES)
+
     def test_media_library_and_playback_position_labels_are_accurate(self):
         self.assertIn("title = path ~= '' and path or 'Media library'", FEATURES)
         self.assertIn("title = 'Media library'", PANELS)
