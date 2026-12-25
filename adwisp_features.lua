@@ -636,9 +636,13 @@ mp.add_key_binding('CTRL+ALT+KP_ADD', 'adwisp-image-zoom-in', function() change_
 mp.add_key_binding('CTRL+ALT+KP_SUBTRACT', 'adwisp-image-zoom-out', function() change_zoom(-0.25) end)
 
 mp.register_event('file-loaded', function()
-	-- mpv may reset video-unscaled when a new file is loaded. Reapply the
-	-- last value explicitly selected in Adwisp, not just the startup default.
-	if config.video_unscaled then mp.set_property('video-unscaled', config.video_unscaled) end
+	-- Defer until all file-loaded handlers have run: uosc also applies its
+	-- startup default during this event and must not overwrite the saved choice.
+	if config.video_unscaled then
+		mp.add_timeout(0, function()
+			if config.video_unscaled then mp.set_property('video-unscaled', config.video_unscaled) end
+		end)
+	end
 	if config.history_enabled then remember_current() end
 end)
 mp.register_event('end-file', function() remember_current() end)
