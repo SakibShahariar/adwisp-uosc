@@ -358,7 +358,9 @@ class AdwispSourceContracts(unittest.TestCase):
     def test_history_rejects_credential_bearing_remote_urls(self):
         self.assertIn("contains_sensitive_url_data", FEATURES)
         self.assertIn("or key:match('signature')", FEATURES)
-        self.assertIn("or key == 'key' or key == 'api_key'", FEATURES)
+        self.assertIn("or key == 'key'", FEATURES)
+        self.assertIn("key:match('session')", FEATURES)
+        self.assertIn("authority:find('@', 1, true)", FEATURES)
 
     def test_history_limit_cycles_from_arbitrary_saved_values(self):
         self.assertIn("if limit > config.history_limit then next_limit = limit break end", FEATURES)
