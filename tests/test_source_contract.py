@@ -74,6 +74,10 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("mp.register_script_message('adwisp-panel-action'", PANELS)
         self.assertIn("mp.register_script_message('adwisp-feature-action'", FEATURES)
 
+    def test_panel_action_rejects_malformed_json(self):
+        self.assertIn("pcall(utils.parse_json, json)", PANELS)
+        self.assertIn("ignored malformed panel action", PANELS)
+
     def test_menu_close_icon_is_centered_and_keeps_contrast_on_hover(self):
         self.assertIn("close_rect.ax + close_hit_size / 2, rect.cy, close_size, 'close'", MENU)
         self.assertIn("color = fg,", MENU)
