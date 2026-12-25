@@ -42,7 +42,7 @@ class AdwispSourceContracts(unittest.TestCase):
 
     def test_library_pagination_does_not_duplicate_all_entries_in_memory(self):
         self.assertIn("local total_entries = directory_count + media_count", FEATURES)
-        self.assertIn("Build only the visible page", FEATURES)
+        self.assertIn("materialize only the visible page", FEATURES)
         self.assertNotIn("local candidates = {}", FEATURES)
 
     def test_library_cache_is_bounded_and_directory_names_are_sanitized(self):
