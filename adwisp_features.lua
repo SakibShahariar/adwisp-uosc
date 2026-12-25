@@ -145,6 +145,17 @@ do
 	if type(prefs.history_limit) == 'number' and prefs.history_limit > 0 then
 		config.history_limit = math.min(500, math.max(1, math.floor(prefs.history_limit)))
 	end
+	if prefs.video_unscaled == 'yes' or prefs.video_unscaled == 'no' or prefs.video_unscaled == 'downscale-big' then
+		config.video_unscaled = prefs.video_unscaled
+	end
+end
+
+local function save_preferences()
+	return save_json(config.preferences_path, {
+		history_enabled = config.history_enabled,
+		history_limit = config.history_limit,
+		video_unscaled = config.video_unscaled,
+	})
 end
 
 local function open_uosc_menu(data)
@@ -567,10 +578,7 @@ mp.register_script_message('adwisp-feature-action', function(json)
 		mp.commandv('loadfile', value:sub(6), 'replace')
 	elseif value == 'toggle-history' then
 		config.history_enabled = not config.history_enabled
-		save_json(config.preferences_path, {
-			history_enabled = config.history_enabled,
-			history_limit = config.history_limit,
-		})
+		save_preferences()
 		show_preferences_menu()
 	elseif value == 'cycle-limit' then
 		local limits = { 10, 20, 30, 50, 100 }
@@ -581,10 +589,7 @@ mp.register_script_message('adwisp-feature-action', function(json)
 		config.history_limit = next_limit
 		while #recent.entries > config.history_limit do recent.entries[#recent.entries] = nil end
 		save_json(config.history_path, recent)
-		save_json(config.preferences_path, {
-			history_enabled = config.history_enabled,
-			history_limit = config.history_limit,
-		})
+		save_preferences()
 		show_preferences_menu()
 	elseif value == 'library' then
 		show_library_menu()
@@ -597,6 +602,15 @@ mp.register_script_message('adwisp-feature-action', function(json)
 	elseif value == 'noop' then
 		-- informational row
 	end
+end)
+
+mp.register_script_message('adwisp-video-unscaled-preference', function(value)
+	if value ~= 'yes' and value ~= 'no' and value ~= 'downscale-big' then
+		msg.warn('Adwisp: ignoring invalid video-unscaled preference: ' .. tostring(value))
+		return
+	end
+	config.video_unscaled = value
+	save_preferences()
 end)
 
 mp.register_script_message('adwisp-library-root-add', function(path)
@@ -622,6 +636,9 @@ mp.add_key_binding('CTRL+ALT+KP_ADD', 'adwisp-image-zoom-in', function() change_
 mp.add_key_binding('CTRL+ALT+KP_SUBTRACT', 'adwisp-image-zoom-out', function() change_zoom(-0.25) end)
 
 mp.register_event('file-loaded', function()
+	-- mpv may reset video-unscaled when a new file is loaded. Reapply the
+	-- last value explicitly selected in Adwisp, not just the startup default.
+	if config.video_unscaled then mp.set_property('video-unscaled', config.video_unscaled) end
 	if config.history_enabled then remember_current() end
 end)
 mp.register_event('end-file', function() remember_current() end)
