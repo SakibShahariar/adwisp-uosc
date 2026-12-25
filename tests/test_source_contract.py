@@ -80,7 +80,8 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("valid_nonnegative_number", FEATURES)
 
     def test_history_filters_sensitive_fragment_parameters(self):
-        self.assertIn("local fragment = path:match('#(.*)
+        self.assertIn("local fragment = path:match(", FEATURES)
+        self.assertIn("has_sensitive_parameter(query) or has_sensitive_parameter(fragment)", FEATURES)
     def test_panel_and_feature_menu_callbacks_follow_uosc_dispatch_contract(self):
         self.assertIn("return {mp.get_script_name(), 'adwisp-panel-action'}", PANELS)
         self.assertNotIn("return {'script-message-to', mp.get_script_name(), 'adwisp-panel-action'}", PANELS)
