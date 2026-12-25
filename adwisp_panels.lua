@@ -20,10 +20,12 @@ end
 
 --[[ TOP / CONTEXT MENU ]]
 local function show_main_menu()
+	local has_media = mp.get_property_native('path') ~= nil
+	local media_selectable = has_media
 	open({
 		type = 'adwisp-main',
 		title = 'Menu',
-		footnote = 'Enter select  ·  Esc close',
+		footnote = has_media and 'Enter select  ·  Esc close' or 'No media loaded · Open a file or Media Library to begin',
 		callback = callback(),
 		items = {
 			{
@@ -33,38 +35,38 @@ local function show_main_menu()
 					{title = 'Open recent', icon = 'history', value = 'recent'},
 					{title = 'Media library', icon = 'video_library', value = 'library'},
 					{separator = true, selectable = false, value = 'ignore'},
-					{title = 'Properties', icon = 'info', value = 'properties'},
-					{title = 'Show info', icon = 'help', value = 'show-info'},
+					{title = 'Properties', icon = 'info', value = 'properties', selectable = media_selectable},
+					{title = 'Show info', icon = 'help', value = 'show-info', selectable = media_selectable},
 				},
 			},
 			{
 				title = 'Playback', icon = 'play_arrow',
 				items = {
-					{title = 'Play / Pause', hint = 'Space', icon = 'play_arrow', value = 'pause'},
-					{title = 'Stop', hint = 'S', icon = 'stop', value = 'stop'},
-					{title = 'Next', hint = 'N', icon = 'skip_next', value = 'next'},
-					{title = 'Previous', hint = 'B', icon = 'skip_previous', value = 'prev'},
+					{title = 'Play / Pause', hint = 'Space', icon = 'play_arrow', value = 'pause', selectable = media_selectable},
+					{title = 'Stop', hint = 'S', icon = 'stop', value = 'stop', selectable = media_selectable},
+					{title = 'Next', hint = 'N', icon = 'skip_next', value = 'next', selectable = media_selectable},
+					{title = 'Previous', hint = 'B', icon = 'skip_previous', value = 'prev', selectable = media_selectable},
 					{separator = true, selectable = false, value = 'ignore'},
-					{title = 'Seek forward', hint = '→', icon = 'forward_10', value = 'seek-fwd'},
-					{title = 'Seek backward', hint = '←', icon = 'replay_10', value = 'seek-back'},
-					{title = 'Playback position', icon = 'schedule', value = 'seek-preview'},
+					{title = 'Seek forward', hint = '→', icon = 'forward_10', value = 'seek-fwd', selectable = media_selectable},
+					{title = 'Seek backward', hint = '←', icon = 'replay_10', value = 'seek-back', selectable = media_selectable},
+					{title = 'Playback position', icon = 'schedule', value = 'seek-preview', selectable = media_selectable},
 				},
 			},
 			{
 				title = 'Audio', icon = 'graphic_eq',
 				items = {
-					{title = 'Audio tracks', icon = 'graphic_eq', value = 'audio-menu'},
-					{title = 'Audio devices', icon = 'speaker', value = 'audio-device-menu'},
-					{title = 'Mute', icon = 'volume_off', value = 'mute'},
+					{title = 'Audio tracks', icon = 'graphic_eq', value = 'audio-menu', selectable = media_selectable},
+					{title = 'Audio devices', icon = 'speaker', value = 'audio-device-menu', selectable = media_selectable},
+					{title = 'Mute', icon = 'volume_off', value = 'mute', selectable = media_selectable},
 				},
 			},
 			{
 				title = 'Subtitles', icon = 'subtitles',
 				items = {
-					{title = 'Subtitle tracks', icon = 'subtitles', value = 'subtitle-menu'},
+					{title = 'Subtitle tracks', icon = 'subtitles', value = 'subtitle-menu', selectable = media_selectable},
 				},
 			},
-			{title = 'Video', icon = 'theaters', value = 'video-settings'},
+			{title = 'Video', icon = 'theaters', value = 'video-settings', selectable = media_selectable},
 		},
 	})
 end
@@ -99,7 +101,9 @@ local function show_video_settings()
 	local function setting(title, prop, icon)
 		local current = mp.get_property_native(prop)
 		local hint = tostring(current or 'default')
-		if prop == 'video-unscaled' then
+		if prop == 'deinterlace' then
+			hint = current == true and 'On' or 'Off'
+		elseif prop == 'video-unscaled' then
 			hint = ({
 				yes = 'Original size',
 				no = 'Fit (no crop)',
