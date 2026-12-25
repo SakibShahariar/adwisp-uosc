@@ -323,9 +323,26 @@ local function add_unique(list, value)
 end
 
 local function remove_value(list, value)
+	local removed = false
 	for index = #list, 1, -1 do
-		if list[index] == value then table.remove(list, index) end
+		if list[index] == value then
+			table.remove(list, index)
+			removed = true
+		end
 	end
+	return removed
+end
+
+-- Roll back in-memory mutations when persistence fails so the menu never
+-- reports a change that only exists until mpv exits.
+local function mutate_library_list(key, mutate)
+	local list = library[key]
+	local backup = {}
+	for index, item in ipairs(list) do backup[index] = item end
+	if not mutate(list) then return nil end
+	if save_json(config.library_path, library) then return true end
+	library[key] = backup
+	return false
 end
 
 local function current_file_directory()
@@ -544,14 +561,15 @@ local function add_library_root(path)
 		notify('folder does not exist or cannot be accessed')
 		return false
 	end
-	if not add_unique(library.roots, path) then
-		notify('library root already exists')
-		return false
-	end
-	if save_json(config.library_path, library) then
+	local saved = mutate_library_list('roots', function(roots)
+		return add_unique(roots, path)
+	end)
+	if saved == true then
 		notify('added library root')
 		show_library_menu()
 		return true
+	elseif saved == nil then
+		notify('library root already exists')
 	end
 	return false
 end
@@ -634,13 +652,15 @@ mp.register_script_message('adwisp-feature-action', function(json)
 	end
 	if value == 'add-current-root' then
 		local directory = current_file_directory()
-		if directory and add_unique(library.roots, directory) then
-			save_json(config.library_path, library)
-			notify('added library root')
-		elseif not directory then
-			notify('open a local file before adding its folder')
+		if directory then
+			local saved = mutate_library_list('roots', function(roots)
+				return add_unique(roots, directory)
+			end)
+			if saved == true then notify('added library root')
+			elseif saved == nil then notify('library root already exists')
+			else notify('could not save library root') end
 		else
-			notify('library root already exists')
+			notify('open a local file before adding its folder')
 		end
 		show_library_menu()
 	elseif value == 'add-root-path' then
@@ -648,36 +668,34 @@ mp.register_script_message('adwisp-feature-action', function(json)
 	elseif value == 'favorite-current' then
 		local current = mp.get_property_native('path')
 		if type(current) == 'string' and current ~= '' and not is_remote_path(current) then
-			if add_unique(library.favorites, current) then
-				save_json(config.library_path, library)
-				notify('added favorite')
-			else
-				notify('already in favorites')
-			end
+			local saved = mutate_library_list('favorites', function(favorites)
+				return add_unique(favorites, current)
+			end)
+			if saved == true then notify('added favorite')
+			elseif saved == nil then notify('already in favorites')
+			else notify('could not save favorite') end
 		else
 			notify('no current file to favorite')
 		end
 		show_library_menu()
 	elseif value:match('^favorite%-toggle:') then
 		local favorite = value:sub(17)
-		if contains(library.favorites, favorite) then
-			remove_value(library.favorites, favorite)
-			notify('removed favorite')
-		else
-			add_unique(library.favorites, favorite)
-			notify('added favorite')
-		end
-		save_json(config.library_path, library)
+		local saved = mutate_library_list('favorites', function(favorites)
+			if contains(favorites, favorite) then return remove_value(favorites, favorite) end
+			return add_unique(favorites, favorite)
+		end)
+		if saved == true then notify(contains(library.favorites, favorite) and 'added favorite' or 'removed favorite')
+		elseif saved == false then notify('could not save favorite') end
 		show_library_menu(library_browse_path)
 	elseif value:match('^remove%-root:') then
-		remove_value(library.roots, value:sub(13))
-		save_json(config.library_path, library)
-		notify('removed library root')
+		local saved = mutate_library_list('roots', function(roots) return remove_value(roots, value:sub(13)) end)
+		if saved == true then notify('removed library root')
+		elseif saved == false then notify('could not save library root') end
 		show_library_menu()
 	elseif value:match('^remove%-favorite:') then
-		remove_value(library.favorites, value:sub(17))
-		save_json(config.library_path, library)
-		notify('removed favorite')
+		local saved = mutate_library_list('favorites', function(favorites) return remove_value(favorites, value:sub(17)) end)
+		if saved == true then notify('removed favorite')
+		elseif saved == false then notify('could not save favorite') end
 		show_library_menu()
 	elseif value == 'library-refresh' then
 		show_library_menu(library_browse_path, 1, true)
@@ -731,10 +749,8 @@ mp.register_script_message('adwisp-library-root-add', function(path)
 end)
 
 mp.register_script_message('adwisp-library-root-remove', function(path)
-	for index, root in ipairs(library.roots) do
-		if root == path then table.remove(library.roots, index) end
-	end
-	save_json(config.library_path, library)
+	if type(path) ~= 'string' then return end
+	mutate_library_list('roots', function(roots) return remove_value(roots, path) end)
 end)
 
 mp.register_script_message('adwisp-recent', show_recent_menu)
