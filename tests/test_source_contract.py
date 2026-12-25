@@ -122,7 +122,7 @@ class AdwispSourceContracts(unittest.TestCase):
 
     def test_unix_updater_does_not_interpolate_release_url_into_shell_source(self):
         self.assertIn('"$ADWISP_INSTALLER_URL"', UPDATER)
-        self.assertIn('"ADWISP_INSTALLER_URL=" .. asset_url', UPDATER)
+        self.assertIn("'ADWISP_INSTALLER_URL=' .. asset_url", UPDATER)
         self.assertNotIn("string.format('%q', asset_url)", UPDATER)
 
 
