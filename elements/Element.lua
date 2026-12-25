@@ -68,8 +68,7 @@ function Element:dispose()
 	if self._disposed then return end
 	self._disposed = true
 	for _, disposer in ipairs(self._disposers) do
-		local ok, err = pcall(disposer)
-		if not ok then msg.warn('uosc: element disposer failed: ' .. tostring(err)) end
+		pcall(disposer)
 	end
 	self._disposers = {}
 end
