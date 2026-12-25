@@ -30,8 +30,20 @@ function VolumeSlider:set_volume(volume)
 end
 
 function VolumeSlider:set_from_cursor()
-	local volume_fraction = (self.by - cursor.y - self.border_size) / (self.by - self.ay - self.border_size)
+	local height = self.by - self.ay - self.border_size * 2
+	if height <= 0 or type(state.volume_max) ~= 'number' or state.volume_max <= 0 then return end
+	local volume_fraction = (self.by - cursor.y - self.border_size) / height
 	self:set_volume(volume_fraction * state.volume_max)
+end
+
+function VolumeSlider:stop_dragging()
+	if not self.pressed then return end
+	self.pressed = false
+	request_render()
+end
+
+function VolumeSlider:on_global_mouse_leave()
+	self:stop_dragging()
 end
 
 function VolumeSlider:on_display() self:update_dimensions() end
@@ -55,12 +67,12 @@ function VolumeSlider:render()
 	local ax, ay, bx, by = self.ax, self.ay, self.bx, self.by
 	local width, height = bx - ax, by - ay
 
-	if width <= 0 or height <= 0 or visibility <= 0 then return end
+	if width <= 0 or height <= 0 or visibility <= 0 or type(state.volume_max) ~= 'number' or state.volume_max <= 0 then return end
 
 	cursor:zone('primary_down', self, function()
 		self.pressed = true
 		self:set_from_cursor()
-		cursor:once('primary_up', function() self.pressed = false end)
+		cursor:once('primary_up', function() self:stop_dragging() end)
 	end)
 	cursor:zone('wheel_down', self, function() self:handle_wheel_down() end)
 	cursor:zone('wheel_up', self, function() self:handle_wheel_up() end)

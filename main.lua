@@ -1162,9 +1162,18 @@ mp.register_script_message('set', function(name, value)
 end)
 -- Re-read script-opts/uosc.conf on demand (e.g. after a Matugen palette
 -- regeneration) so option changes such as colors apply without restarting mpv.
+local reload_generation = mp.get_property_number('user-data/uosc/reload-generation', 0)
 mp.register_script_message('reload-options', function()
-	opt.read_options(options, 'uosc', handle_options)
-	handle_options({})
+	local ok, err = pcall(function()
+		opt.read_options(options, 'uosc', handle_options)
+		handle_options({})
+	end)
+	if not ok then
+		msg.error('uosc: failed to reload options: ' .. tostring(err))
+		return
+	end
+	reload_generation = reload_generation + 1
+	mp.set_property_native('user-data/uosc/reload-generation', reload_generation)
 end)
 mp.register_script_message('toggle-elements', function(elements) Elements:toggle(comma_split(elements)) end)
 mp.register_script_message('set-min-visibility', function(visibility, elements)

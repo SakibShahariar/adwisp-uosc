@@ -25,10 +25,20 @@ BUFFERING_INDICATOR = (ROOT / "elements" / "BufferingIndicator.lua").read_text(e
 
 class AdwispSourceContracts(unittest.TestCase):
     def test_library_lists_directories_and_known_media_types(self):
-        self.assertIn("pcall(utils.readdir, path)", FEATURES)
-        self.assertNotIn("utils.readdir, path, 'files'", FEATURES)
+        self.assertIn("pcall(utils.readdir, path, 'dirs')", FEATURES)
+        self.assertIn("pcall(utils.readdir, path, 'files')", FEATURES)
         for extension in ("mp4", "mkv", "webm", "mov", "m4v", "mp3", "flac", "ogg"):
             self.assertRegex(FEATURES, rf"\b{extension}\s*=\s*true")
+
+    def test_library_rejects_special_files_and_pages_cached_directory_entries(self):
+        self.assertIn("if info.is_file then return 'file' end", FEATURES)
+        self.assertIn("local library_cache = {}", FEATURES)
+        self.assertIn("mp.get_time() - cached.time < 5", FEATURES)
+        self.assertIn("library_page_size = 60", FEATURES)
+        self.assertIn("value = 'library-page:next'", FEATURES)
+        self.assertIn("value = 'library-page:prev'", FEATURES)
+        self.assertIn("value = 'library-refresh'", FEATURES)
+        self.assertIn("search_style = path ~= '' and 'palette' or nil", FEATURES)
 
     def test_library_mutations_are_reachable(self):
         for action in ("add-current-root", "favorite-current", "favorite-toggle:",
@@ -81,7 +91,7 @@ class AdwispSourceContracts(unittest.TestCase):
 
     def test_menu_actions_are_not_left_as_placeholders(self):
         for action in ("open-file", "properties", "show-info",
-                       "speed", "ab-loop", "repeat", "hwdec", "deinterlace"):
+                       "speed", "ab-loop", "repeat", "hwdec"):
             self.assertIn("value = '" + action + "'", PANELS)
         self.assertIn("value == 'open-file'", PANELS)
         self.assertNotIn("value = 'add-playlist'", PANELS)
@@ -96,7 +106,7 @@ class AdwispSourceContracts(unittest.TestCase):
             "seek-preview", "audio-menu", "audio-device-menu", "mute",
             "subtitle-menu", "video-settings", "settings", "preferences",
             "playback-settings", "speed", "ab-loop", "repeat", "hwdec",
-            "deinterlace", "file-location", "ignore", "noop",
+            "deinterlace", "custom-aspect-ratio", "custom-scaler", "file-location", "ignore", "noop",
         }
         for value in re.findall(r"value = '([^']+)'", PANELS):
             if value.startswith(("video:", "video-adjust:")):
@@ -331,6 +341,132 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("scripts/uosc/main.lua", LEGACY_README)
         self.assertIn("libadwaita", LEGACY_README)
         self.assertIn("Do not install `main.lua` as a flat `uosc.lua`", LEGACY_README)
+
+
+    def test_json_persistence_uses_staged_writes_and_backup_recovery(self):
+        self.assertIn("local temp_path = path .. '.tmp-'", FEATURES)
+        self.assertIn("file:flush()", FEATURES)
+        self.assertIn("os.rename(temp_path, path)", FEATURES)
+        self.assertIn("path .. '.bak'", FEATURES)
+        self.assertIn("recovering ' .. path .. ' from its backup", FEATURES)
+
+    def test_custom_persistence_path_collisions_choose_distinct_fallbacks(self):
+        self.assertIn("local function path_key(path)", FEATURES)
+        self.assertIn("while conflicts(fallback) do", FEATURES)
+        self.assertIn("seen[path_key(config[item.key] .. '.bak')]", FEATURES)
+        self.assertIn("package.config:sub(1, 1)", FEATURES)
+        self.assertNotIn("state.platform", FEATURES)
+        self.assertIn("config[item.key] = fallback", FEATURES)
+
+    def test_history_rejects_credential_bearing_remote_urls(self):
+        self.assertIn("contains_sensitive_url_data", FEATURES)
+        self.assertIn("or key:match('signature')", FEATURES)
+        self.assertIn("or key == 'key'", FEATURES)
+        self.assertIn("key:match('session')", FEATURES)
+        self.assertIn("authority:find('@', 1, true)", FEATURES)
+
+    def test_history_limit_cycles_from_arbitrary_saved_values(self):
+        self.assertIn("if limit > config.history_limit then next_limit = limit break end", FEATURES)
+
+    def test_image_fit_and_zoom_reset_have_distinct_sizing_semantics(self):
+        self.assertIn("mp.set_property('video-unscaled', 'no')", FEATURES)
+        self.assertIn("local function reset_image_zoom()", FEATURES)
+        self.assertIn("elseif value == 'image-reset' then\n\t\treset_image_zoom()", FEATURES)
+
+    def test_media_library_and_playback_position_labels_are_accurate(self):
+        self.assertIn("title = path ~= '' and path or 'Media library'", FEATURES)
+        self.assertIn("title = 'Media library'", PANELS)
+        self.assertIn("title = 'Playback position'", PANELS)
+        self.assertNotIn("title = 'Seek preview'", PANELS)
+
+    def test_video_settings_accept_custom_aspect_and_scaler_values(self):
+        self.assertIn("Set custom aspect ratio…", PANELS)
+        self.assertIn("Set custom scaler…", PANELS)
+        self.assertIn("event.menu_id == 'adwisp-custom-aspect'", PANELS)
+        self.assertIn("event.menu_id == 'adwisp-custom-scaler'", PANELS)
+        self.assertIn("width > 0 and height > 0", PANELS)
+        self.assertIn("#query <= 120", PANELS)
+
+    def test_video_adjustments_are_direct_actions_not_nested_submenus(self):
+        self.assertIn("title = title .. ' +'", PANELS)
+        self.assertIn("title = title .. ' −'", PANELS)
+        self.assertIn("title = 'Reset ' .. title:lower()", PANELS)
+        self.assertIn("Use + / − for direct adjustments", PANELS)
+
+    def test_deinterlace_has_one_video_settings_owner_and_friendly_state(self):
+        self.assertIn("setting('Deinterlace', 'deinterlace'", PANELS)
+        self.assertIn("hint = current == true and 'On' or 'Off'", PANELS)
+        self.assertNotIn("{title = 'Deinterlace', hint =", PANELS)
+
+    def test_playback_settings_use_friendly_states(self):
+        self.assertIn("'A–B loop'", PANELS)
+        self.assertIn("'A set · click to set B'", PANELS)
+        self.assertIn("'Repeat current file'", PANELS)
+        self.assertIn("['auto-copy'] = 'Automatic (copy-back)'", PANELS)
+
+    def test_ab_loop_handles_b_only_and_rejects_invalid_point_order(self):
+        self.assertIn("'B set · click to set A'", PANELS)
+        self.assertIn("if position <= a then", PANELS)
+        self.assertIn("if position >= b then", PANELS)
+        self.assertIn("move playback past point A", PANELS)
+        self.assertIn("move playback before point B", PANELS)
+
+    def test_custom_speed_above_presets_does_not_wrap_to_minimum(self):
+        self.assertIn("next_index = next_index or #presets", PANELS)
+
+    def test_settings_landing_page_keeps_track_selection_media_specific(self):
+        self.assertNotIn("{title = 'Audio', icon = 'graphic_eq', value = 'audio-menu'},", PANELS)
+        self.assertNotIn("{title = 'Subtitles', icon = 'subtitles', value = 'subtitle-menu'},", PANELS)
+
+    def test_empty_player_explains_how_to_start_and_disables_media_actions(self):
+        self.assertIn("No media loaded · Open a file or Media Library to begin", PANELS)
+        self.assertIn("selectable = media_selectable", PANELS)
+
+    def test_video_unscaled_preference_survives_file_changes(self):
+        self.assertIn("adwisp-video-unscaled-preference", FEATURES)
+        self.assertIn("config.video_unscaled", FEATURES)
+        self.assertIn("script-message-to', 'adwisp_features', 'adwisp-video-unscaled-preference'", PANELS)
+
+    def test_timeline_drag_cancellation_restores_pause_state(self):
+        self.assertIn("function Timeline:cancel_drag(restore_pause)", TIMELINE)
+        self.assertIn("if restore_pause ~= false then mp.set_property_native('pause', was_paused) end", TIMELINE)
+        self.assertIn("self:cancel_drag()", TIMELINE)
+
+    def test_element_destruction_cancels_owned_async_resources(self):
+        self.assertIn("self._flash_out_timer:kill()", (ROOT / "elements" / "Element.lua").read_text(encoding="utf-8"))
+        self.assertIn("self:tween_stop()", (ROOT / "elements" / "Element.lua").read_text(encoding="utf-8"))
+        self.assertIn("if self.destroyed then return end", (ROOT / "elements" / "Element.lua").read_text(encoding="utf-8"))
+
+    def test_updater_output_is_bounded_for_compact_windows(self):
+        self.assertIn("while #lines > 4 do table.remove(lines, 1) end", UPDATER)
+        self.assertIn("self.output = table.concat(lines, '\\\\N')", UPDATER)
+
+    def test_updater_uses_semver_and_requires_verified_installer_digest(self):
+        self.assertIn("local function is_newer_version", UPDATER)
+        self.assertIn("expected_digest", UPDATER)
+        self.assertIn("sha256sum -c -", UPDATER)
+        self.assertIn("Get-FileHash -Algorithm SHA256", UPDATER)
+        self.assertNotIn("curl -fsSL --proto =https --tlsv1.2 ' .. string.format('%q', asset_url) .. ' | /bin/bash", UPDATER)
+
+    def test_accessibility_documentation_does_not_claim_native_widget_support(self):
+        self.assertIn("Screen readers", README)
+        self.assertIn("native GTK accessibility roles", README)
+        self.assertIn("Dedicated touch gestures", README)
+        self.assertIn("ASS-rendered overlay", README)
+
+    def test_matugen_waits_for_uosc_reload_handler_completion(self):
+        helper = (ROOT / "contrib" / "matugen" / "reload-uosc.sh").read_text(encoding="utf-8")
+        self.assertIn("user-data/uosc/reload-generation", MAIN)
+        self.assertIn("local reload_generation = mp.get_property_number('user-data/uosc/reload-generation', 0)", MAIN)
+        self.assertIn("current > before", helper)
+        self.assertIn("did not confirm applying the new options", helper)
+
+    def test_matugen_validates_palette_and_serializes_reload(self):
+        helper = (ROOT / "contrib" / "matugen" / "reload-uosc.sh").read_text(encoding="utf-8")
+        self.assertIn("flock -x 9", helper)
+        self.assertIn("length(pair[2]) != 6", helper)
+        self.assertIn("active uosc.conf was not changed", helper)
+        self.assertIn('mv "$tmp_file" "$target_file"', helper)
 
 
 if __name__ == "__main__":

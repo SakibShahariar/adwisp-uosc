@@ -2,50 +2,106 @@
 -- Uses uosc's `open-menu` script message for its UI so there is no second
 -- overlay or competing input system.
 --
--- Features: recent history with resume, local video library with roots and
+-- Features: recent history with resume, local media library with roots and
 -- favourites, a preferences menu, and still-image controls.
 
 local mp = require('mp')
 local utils = require('mp.utils')
 local msg = require('mp.msg')
 
-local function json_file(path, fallback)
+local function read_json_file(path)
 	local file, open_error = io.open(path, 'rb')
-	if not file then
-		if utils.file_info(path) then
-			msg.warn('Adwisp: could not read ' .. path .. ': ' .. tostring(open_error))
-		end
-		return fallback
-	end
+	if not file then return nil, open_error end
 	local contents, read_error = file:read('*a')
 	local close_ok, close_result, close_error = pcall(function() return file:close() end)
 	if type(contents) ~= 'string' or not close_ok or close_result == nil then
-		msg.warn('Adwisp: failed reading ' .. path .. ': ' .. tostring(read_error or close_error))
-		return fallback
+		return nil, read_error or close_error or 'read/close failed'
 	end
-	local data = utils.parse_json(contents)
-	if type(data) ~= 'table' then
-		msg.warn('Adwisp: invalid JSON in ' .. path .. '; using defaults')
-		return fallback
-	end
+	local parse_ok, data = pcall(utils.parse_json, contents)
+	if not parse_ok or type(data) ~= 'table' then return nil, 'invalid JSON' end
 	return data
 end
 
-local function save_json(path, data)
-	local file, open_error = io.open(path, 'wb')
-	if not file then
-		msg.error('Adwisp: could not write ' .. path .. ': ' .. tostring(open_error))
-		return false
+local function json_file(path, fallback)
+	local data, read_error = read_json_file(path)
+	if data then return data end
+
+	-- A previous interrupted replacement may have left the last valid copy
+	-- beside the primary file. Prefer that copy over silently defaulting.
+	local backup, backup_error = read_json_file(path .. '.bak')
+	if backup then
+		msg.warn('Adwisp: recovering ' .. path .. ' from its backup')
+		return backup
 	end
-	local ok, result = pcall(function() return file:write(utils.format_json(data)) end)
-	local close_ok, close_result, close_error = pcall(function() return file:close() end)
-	if not ok or result == nil or not close_ok or close_result == nil then
-		msg.error('Adwisp: failed to save ' .. path .. ': ' .. tostring(result or close_error))
-		return false
+
+	if read_error and utils.file_info(path) then
+		msg.warn('Adwisp: could not read ' .. path .. ': ' .. tostring(read_error))
+	elseif backup_error and utils.file_info(path .. '.bak') then
+		msg.warn('Adwisp: backup for ' .. path .. ' is also unreadable: ' .. tostring(backup_error))
 	end
-	return true
+	return fallback
 end
 
+local function save_json(path, data)
+	local ok_encode, contents = pcall(utils.format_json, data)
+	if not ok_encode or type(contents) ~= 'string' or contents == '' then
+		msg.error('Adwisp: could not encode JSON for ' .. path .. ': ' .. tostring(contents))
+		return false
+	end
+
+	-- Keep the temporary file beside the destination so rename stays on the
+	-- same filesystem and is atomic on platforms that support replacement.
+	local suffix = tostring(math.floor(mp.get_time() * 1000)) .. '-' .. tostring(math.random(100000, 999999))
+	local temp_path = path .. '.tmp-' .. suffix
+	local file, open_error = io.open(temp_path, 'wb')
+	if not file then
+		msg.error('Adwisp: could not create temporary file for ' .. path .. ': ' .. tostring(open_error))
+		return false
+	end
+
+	local write_ok, write_result = pcall(function()
+		local result = file:write(contents)
+		if result == nil then return nil end
+		local flushed, flush_error = file:flush()
+		if flushed == nil then error(flush_error or 'flush failed') end
+		return result
+	end)
+	local close_ok, close_result, close_error = pcall(function() return file:close() end)
+	if not write_ok or write_result == nil or not close_ok or close_result == nil then
+		os.remove(temp_path)
+		msg.error('Adwisp: failed writing ' .. path .. ': ' .. tostring(write_result or close_error))
+		return false
+	end
+
+	local renamed, rename_error = os.rename(temp_path, path)
+	if renamed then return true end
+
+	-- Windows may not replace an existing destination. Move the old file to
+	-- a recoverable backup first, then install the fully written temporary.
+	local backup_path = path .. '.bak'
+	local had_original = utils.file_info(path) ~= nil
+	if had_original then
+		os.remove(backup_path)
+		local backed_up, backup_error = os.rename(path, backup_path)
+		if not backed_up then
+			os.remove(temp_path)
+			msg.error('Adwisp: could not preserve previous ' .. path .. ': ' .. tostring(backup_error or rename_error))
+			return false
+		end
+	end
+
+	local installed, install_error = os.rename(temp_path, path)
+	if installed then return true end
+	if had_original then
+		local restored, restore_error = os.rename(backup_path, path)
+		if not restored then
+			msg.error('Adwisp: install failed and backup restoration failed for ' .. path .. ': ' .. tostring(restore_error))
+		end
+	end
+	os.remove(temp_path)
+	msg.error('Adwisp: could not replace ' .. path .. ': ' .. tostring(install_error or rename_error))
+	return false
+end
 local function option_path(name, default)
 	local value = mp.get_property('options/' .. name)
 	if type(value) ~= 'string' or value == '' then value = default end
@@ -62,6 +118,41 @@ local config = {
 	history_limit = 30,
 	history_enabled = true,
 }
+
+-- A single file must not serve multiple stores: each save would otherwise
+-- overwrite another store's schema. Fall back to the affected default path.
+do
+	local paths = {
+		{key = 'history_path', default = option_path('adwisp-recent-file', '~~/adwisp-recent.json')},
+		{key = 'library_path', default = option_path('adwisp-library-file', '~~/adwisp-library.json')},
+		{key = 'preferences_path', default = option_path('adwisp-preferences-file', '~~/adwisp-preferences.json')},
+	}
+	local seen = {}
+	local is_windows = package and package.config and package.config:sub(1, 1) == '\\'
+	local function path_key(path)
+		return is_windows and path:lower() or path
+	end
+	local function conflicts(path)
+		return seen[path_key(path)] or seen[path_key(path .. '.bak')]
+	end
+	for _, item in ipairs(paths) do
+		local key = path_key(config[item.key])
+		if conflicts(config[item.key]) then
+			msg.warn('Adwisp: ' .. item.key .. ' collides with another store or its backup; selecting a separate default path')
+			local suffix = item.key:gsub('_path$', ''):gsub('_', '-')
+			local fallback = item.default:gsub('%.json$', '-' .. suffix .. '.json')
+			local index = 2
+			while conflicts(fallback) do
+				fallback = item.default:gsub('%.json$', '-' .. suffix .. '-' .. index .. '.json')
+				index = index + 1
+			end
+			config[item.key] = fallback
+			key = path_key(fallback)
+		end
+		seen[key] = item.key
+		seen[path_key(config[item.key] .. '.bak')] = item.key .. ' backup'
+	end
+end
 do
 	local prefs = json_file(config.preferences_path, {})
 	if type(prefs.history_enabled) == 'boolean' then
@@ -70,6 +161,17 @@ do
 	if type(prefs.history_limit) == 'number' and prefs.history_limit > 0 then
 		config.history_limit = math.min(500, math.max(1, math.floor(prefs.history_limit)))
 	end
+	if prefs.video_unscaled == 'yes' or prefs.video_unscaled == 'no' or prefs.video_unscaled == 'downscale-big' then
+		config.video_unscaled = prefs.video_unscaled
+	end
+end
+
+local function save_preferences()
+	return save_json(config.preferences_path, {
+		history_enabled = config.history_enabled,
+		history_limit = config.history_limit,
+		video_unscaled = config.video_unscaled,
+	})
 end
 
 local function open_uosc_menu(data)
@@ -89,15 +191,37 @@ local function valid_nonnegative_number(value)
 	return number and number == number and number >= 0 and number < math.huge and number or nil
 end
 
+local function contains_sensitive_url_data(path)
+	if type(path) ~= 'string' or not path:match('^%a[%w+.-]*://') then return false end
+	local authority = path:match('^%a[%w+.-]*://([^/%?#]+)')
+	if authority and authority:find('@', 1, true) then return true end
+	local query = path:match('%?([^#]*)')
+	if not query then return false end
+	for pair in query:gmatch('[^&]+') do
+		local key = (pair:match('^([^=]+)') or pair):lower():gsub('%%[%da-f][%da-f]', '')
+		if key:match('token') or key:match('secret') or key:match('password')
+			or key:match('signature') or key:match('credential') or key:match('session')
+			or key:match('authorization') or key == 'auth' or key == 'key'
+			or key == 'api_key' or key == 'apikey' then
+			return true
+		end
+	end
+	return false
+end
+
 do
 	local valid_entries = {}
 	for _, entry in ipairs(recent.entries) do
-		if type(entry) == 'table' and type(entry.path) == 'string' and entry.path ~= '' then
+		if type(entry) == 'table' and type(entry.path) == 'string' and entry.path ~= ''
+			and not contains_sensitive_url_data(entry.path) then
+			local position = valid_nonnegative_number(entry.position) or 0
+			local duration = valid_nonnegative_number(entry.duration) or 0
+			if duration > 0 then position = math.min(position, duration) end
 			valid_entries[#valid_entries + 1] = {
 				path = entry.path,
 				title = type(entry.title) == 'string' and entry.title or entry.path,
-				position = valid_nonnegative_number(entry.position) or 0,
-				duration = valid_nonnegative_number(entry.duration) or 0,
+				position = position,
+				duration = duration,
 			}
 		end
 	end
@@ -107,7 +231,7 @@ end
 local function remember_current()
 	if not config.history_enabled then return end
 	local path = mp.get_property_native('path')
-	if type(path) ~= 'string' or path == '' then return end
+	if type(path) ~= 'string' or path == '' or contains_sensitive_url_data(path) then return end
 	local pos = valid_nonnegative_number(mp.get_property_native('time-pos')) or 0
 	local duration = valid_nonnegative_number(mp.get_property_native('duration')) or 0
 	if duration > 0 and pos > duration * 0.98 then pos = 0 end
@@ -164,15 +288,22 @@ local function entry_kind(path)
 	if is_remote_path(path) then return 'missing' end
 	local ok, info = pcall(utils.file_info, path)
 	if not ok or type(info) ~= 'table' then return 'missing' end
-	return info.is_dir and 'dir' or 'file'
+	if info.is_dir then return 'dir' end
+	if info.is_file then return 'file' end
+	return 'missing'
 end
 
 local media_extensions = {
 	mp4 = true, mkv = true, webm = true, mov = true, m4v = true,
 	avi = true, mpg = true, mpeg = true, m2v = true, ts = true,
-	wmv = true, flv = true, ogv = true, ['3gp'] = true, mts = true,
-	m2ts = true, mp3 = true, m4a = true, aac = true, flac = true,
-	ogg = true, opus = true, wav = true, wma = true, ape = true,
+	wmv = true, flv = true, ogv = true, ogm = true, ['3gp'] = true,
+	mts = true, m2ts = true, vob = true, asf = true, rm = true,
+	rmvb = true, f4v = true, divx = true,
+	mp3 = true, m4a = true, aac = true, flac = true, ogg = true,
+	opus = true, wav = true, wma = true, ape = true, aiff = true,
+	aif = true, alac = true, ac3 = true, dts = true, mka = true,
+	mid = true, midi = true, amr = true, au = true, caf = true,
+	wv = true, tta = true, mpc = true,
 }
 
 local function is_media_file(name)
@@ -209,10 +340,34 @@ local function current_file_directory()
 end
 
 local library_browse_path = ''
+local library_page = 1
+local library_cache = {}
+local library_page_size = 60
 
-local function show_library_menu(path)
+local function read_library_directory(path, force_refresh)
+	local info = utils.file_info(path)
+	if not info or not info.is_dir then return nil, nil, 'directory is unavailable' end
+	local cached = library_cache[path]
+	if not force_refresh and cached and cached.mtime == info.mtime
+		and mp.get_time() - cached.time < 5 then
+		return cached.dirs, cached.files
+	end
+
+	local dirs_ok, dirs, dirs_error = pcall(utils.readdir, path, 'dirs')
+	local files_ok, files, files_error = pcall(utils.readdir, path, 'files')
+	if not dirs_ok or not files_ok or type(dirs) ~= 'table' or type(files) ~= 'table' then
+		return nil, nil, dirs_error or files_error or dirs or files or 'directory read failed'
+	end
+	table.sort(dirs, function(a, b) return a:lower() < b:lower() end)
+	table.sort(files, function(a, b) return a:lower() < b:lower() end)
+	library_cache[path] = {mtime = info.mtime, time = mp.get_time(), dirs = dirs, files = files}
+	return dirs, files
+end
+
+local function show_library_menu(path, page, force_refresh)
 	path = path or ''
 	library_browse_path = path
+	library_page = math.max(1, tonumber(page) or 1)
 	local entries = {}
 	if path == '' then
 		for _, favorite in ipairs(library.favorites) do
@@ -272,37 +427,49 @@ local function show_library_menu(path)
 			entries[#entries + 1] = {title = 'Your library is empty', hint = 'Add a folder in Manage library', selectable = false, value = 'ignore', icon = 'info'}
 		end
 	else
-		entries[#entries + 1] = { title = '..', hint = 'Parent folder', value = 'browse:' .. utils.join_path(path, '..'), icon = 'arrow_upward' }
+		entries[#entries + 1] = {title = '..', hint = 'Parent folder', value = 'browse:' .. utils.join_path(path, '..'), icon = 'arrow_upward'}
 		entries[#entries + 1] = {
 			title = contains(library.favorites, path) and 'Remove folder from favorites' or 'Add folder to favorites',
 			value = 'favorite-toggle:' .. path, icon = 'star',
 		}
-		local ok, listing, read_error = pcall(utils.readdir, path)
-		if ok and type(listing) == 'table' then
-			table.sort(listing, function(a, b)
-				local a_dir = entry_kind(utils.join_path(path, a)) == 'dir'
-				local b_dir = entry_kind(utils.join_path(path, b)) == 'dir'
-				if a_dir ~= b_dir then return a_dir end
-				return a:lower() < b:lower()
-			end)
-			for _, name in ipairs(listing) do
+		entries[#entries + 1] = {title = 'Refresh folder', value = 'library-refresh', icon = 'refresh'}
+		local dirs, files, read_error = read_library_directory(path, force_refresh)
+		if dirs and files then
+			local candidates = {}
+			for _, name in ipairs(dirs) do
 				if type(name) == 'string' and not name:match('^%.') then
 					local full = utils.join_path(path, name)
-					if entry_kind(full) == 'dir' then
-						entries[#entries + 1] = { title = name, value = 'browse:' .. full, icon = 'folder' }
-					elseif is_media_file(name) then
-						entries[#entries + 1] = { title = name, value = 'play:' .. full, icon = 'movie' }
-					end
+					candidates[#candidates + 1] = {title = name, value = 'browse:' .. full, icon = 'folder'}
 				end
 			end
+			for _, name in ipairs(files) do
+				if type(name) == 'string' and not name:match('^%.') and is_media_file(name) then
+					local full = utils.join_path(path, name)
+					candidates[#candidates + 1] = {title = name, value = 'play:' .. full, icon = 'movie'}
+				end
+			end
+			local total_pages = math.max(1, math.ceil(#candidates / library_page_size))
+			library_page = math.min(library_page, total_pages)
+			local first = (library_page - 1) * library_page_size + 1
+			local last = math.min(#candidates, first + library_page_size - 1)
+			if total_pages > 1 then
+				entries[#entries + 1] = {title = 'Page ' .. library_page .. ' of ' .. total_pages, selectable = false, value = 'ignore', icon = 'list'}
+			end
+			if library_page > 1 then entries[#entries + 1] = {title = 'Previous page', value = 'library-page:prev', icon = 'chevron_left'} end
+			for index = first, last do entries[#entries + 1] = candidates[index] end
+			if library_page < total_pages then entries[#entries + 1] = {title = 'Next page', value = 'library-page:next', icon = 'chevron_right'} end
+			if #candidates == 0 then
+				entries[#entries + 1] = {title = 'No supported media or folders', selectable = false, value = 'ignore', icon = 'info'}
+			end
 		else
-			msg.warn('Adwisp: could not read library directory ' .. path .. ': ' .. tostring(read_error or listing))
-			entries[#entries + 1] = { title = 'Unable to read folder', selectable = false, value = 'ignore', icon = 'warning' }
+			msg.warn('Adwisp: could not read library directory ' .. path .. ': ' .. tostring(read_error))
+			entries[#entries + 1] = {title = 'Unable to read folder', selectable = false, value = 'ignore', icon = 'warning'}
 		end
-		if #entries == 2 then entries[#entries + 1] = { title = 'No supported media or folders', selectable = false, value = 'ignore', icon = 'info' } end
 	end
 	open_uosc_menu({
-		type = 'adwisp-library', title = path ~= '' and path or 'Video library',
+		type = 'adwisp-library', title = path ~= '' and path or 'Media library',
+		search_style = path ~= '' and 'palette' or nil,
+		search_debounce = path ~= '' and 'submit' or nil,
 		items = entries,
 		callback = {mp.get_script_name(), 'adwisp-feature-action'},
 	})
@@ -373,7 +540,7 @@ local function show_preferences_menu()
 				hint = tostring(config.history_limit),
 				value = 'cycle-limit', icon = 'format_list_numbered',
 			},
-			{ title = 'Open video library', value = 'library', icon = 'folder' },
+			{ title = 'Open media library', value = 'library', icon = 'folder' },
 			{ title = 'Continue watching', value = 'recent', icon = 'play_arrow' },
 			{ title = 'Fit image to window', value = 'image-fit', icon = 'fit_screen' },
 			{ title = 'Reset image zoom', value = 'image-reset', icon = 'restart_alt' },
@@ -389,6 +556,16 @@ local function change_zoom(delta)
 end
 
 local function fit_image()
+	-- Fit explicitly returns the image to window-scaled mode as well as
+	-- clearing user zoom/pan offsets.
+	mp.set_property('video-unscaled', 'no')
+	mp.set_property('video-zoom', 0)
+	mp.set_property_number('video-pan-x', 0)
+	mp.set_property_number('video-pan-y', 0)
+end
+
+local function reset_image_zoom()
+	-- Reset zoom without changing the user's selected sizing mode.
 	mp.set_property('video-zoom', 0)
 	mp.set_property_number('video-pan-x', 0)
 	mp.set_property_number('video-pan-y', 0)
@@ -466,31 +643,30 @@ mp.register_script_message('adwisp-feature-action', function(json)
 		save_json(config.library_path, library)
 		notify('removed favorite')
 		show_library_menu()
+	elseif value == 'library-refresh' then
+		show_library_menu(library_browse_path, 1, true)
+	elseif value == 'library-page:next' then
+		show_library_menu(library_browse_path, library_page + 1)
+	elseif value == 'library-page:prev' then
+		show_library_menu(library_browse_path, library_page - 1)
 	elseif value:match('^browse:') then
 		show_library_menu(value:sub(8))
 	elseif value:match('^play:') then
 		mp.commandv('loadfile', value:sub(6), 'replace')
 	elseif value == 'toggle-history' then
 		config.history_enabled = not config.history_enabled
-		save_json(config.preferences_path, {
-			history_enabled = config.history_enabled,
-			history_limit = config.history_limit,
-		})
+		save_preferences()
 		show_preferences_menu()
 	elseif value == 'cycle-limit' then
 		local limits = { 10, 20, 30, 50, 100 }
-		for index, limit in ipairs(limits) do
-			if limit == config.history_limit then
-				config.history_limit = limits[index % #limits + 1]
-				while #recent.entries > config.history_limit do recent.entries[#recent.entries] = nil end
-				save_json(config.history_path, recent)
-				break
-			end
+		local next_limit = limits[1]
+		for _, limit in ipairs(limits) do
+			if limit > config.history_limit then next_limit = limit break end
 		end
-		save_json(config.preferences_path, {
-			history_enabled = config.history_enabled,
-			history_limit = config.history_limit,
-		})
+		config.history_limit = next_limit
+		while #recent.entries > config.history_limit do recent.entries[#recent.entries] = nil end
+		save_json(config.history_path, recent)
+		save_preferences()
 		show_preferences_menu()
 	elseif value == 'library' then
 		show_library_menu()
@@ -499,10 +675,19 @@ mp.register_script_message('adwisp-feature-action', function(json)
 	elseif value == 'image-fit' then
 		fit_image()
 	elseif value == 'image-reset' then
-		fit_image()
+		reset_image_zoom()
 	elseif value == 'noop' then
 		-- informational row
 	end
+end)
+
+mp.register_script_message('adwisp-video-unscaled-preference', function(value)
+	if value ~= 'yes' and value ~= 'no' and value ~= 'downscale-big' then
+		msg.warn('Adwisp: ignoring invalid video-unscaled preference: ' .. tostring(value))
+		return
+	end
+	config.video_unscaled = value
+	save_preferences()
 end)
 
 mp.register_script_message('adwisp-library-root-add', function(path)
@@ -528,6 +713,13 @@ mp.add_key_binding('CTRL+ALT+KP_ADD', 'adwisp-image-zoom-in', function() change_
 mp.add_key_binding('CTRL+ALT+KP_SUBTRACT', 'adwisp-image-zoom-out', function() change_zoom(-0.25) end)
 
 mp.register_event('file-loaded', function()
+	-- Defer until all file-loaded handlers have run: uosc also applies its
+	-- startup default during this event and must not overwrite the saved choice.
+	if config.video_unscaled then
+		mp.add_timeout(0, function()
+			if config.video_unscaled then mp.set_property('video-unscaled', config.video_unscaled) end
+		end)
+	end
 	if config.history_enabled then remember_current() end
 end)
 mp.register_event('end-file', function() remember_current() end)

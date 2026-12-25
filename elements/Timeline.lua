@@ -23,7 +23,7 @@ function Timeline:init()
 	self:update_dimensions()
 
 	-- Release any dragging when file gets unloaded
-	self:register_mp_event('end-file', function() self.pressed = false end)
+	self:register_mp_event('end-file', function() self:cancel_drag(false) end)
 end
 
 function Timeline:get_visibility()
@@ -144,14 +144,20 @@ function Timeline:on_options()
 	self:decide_progress_size()
 	self:update_dimensions()
 end
-function Timeline:handle_cursor_up()
-	if self.pressed then
-		mp.set_property_native('pause', self.pressed.pause)
-		self.pressed = false
-	end
-end
-function Timeline:on_global_mouse_leave()
+function Timeline:cancel_drag(restore_pause)
+	if not self.pressed then return end
+	local was_paused = self.pressed.pause
 	self.pressed = false
+	if restore_pause ~= false then mp.set_property_native('pause', was_paused) end
+	request_render()
+end
+
+function Timeline:handle_cursor_up()
+	self:cancel_drag()
+end
+
+function Timeline:on_global_mouse_leave()
+	self:cancel_drag()
 end
 
 function Timeline:on_global_mouse_move()
