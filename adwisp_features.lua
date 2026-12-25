@@ -633,6 +633,12 @@ mp.register_script_message('adwisp-feature-action', function(json)
 		save_json(config.library_path, library)
 		notify('removed favorite')
 		show_library_menu()
+	elseif value == 'library-refresh' then
+		show_library_menu(library_browse_path, 1, true)
+	elseif value == 'library-page:next' then
+		show_library_menu(library_browse_path, library_page + 1)
+	elseif value == 'library-page:prev' then
+		show_library_menu(library_browse_path, library_page - 1)
 	elseif value:match('^browse:') then
 		show_library_menu(value:sub(8))
 	elseif value:match('^play:') then
