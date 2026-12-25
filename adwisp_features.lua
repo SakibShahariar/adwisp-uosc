@@ -293,9 +293,14 @@ end
 local media_extensions = {
 	mp4 = true, mkv = true, webm = true, mov = true, m4v = true,
 	avi = true, mpg = true, mpeg = true, m2v = true, ts = true,
-	wmv = true, flv = true, ogv = true, ['3gp'] = true, mts = true,
-	m2ts = true, mp3 = true, m4a = true, aac = true, flac = true,
-	ogg = true, opus = true, wav = true, wma = true, ape = true,
+	wmv = true, flv = true, ogv = true, ogm = true, ['3gp'] = true,
+	mts = true, m2ts = true, vob = true, asf = true, rm = true,
+	rmvb = true, f4v = true, divx = true,
+	mp3 = true, m4a = true, aac = true, flac = true, ogg = true,
+	opus = true, wav = true, wma = true, ape = true, aiff = true,
+	aif = true, alac = true, ac3 = true, dts = true, mka = true,
+	mid = true, midi = true, amr = true, au = true, caf = true,
+	wv = true, tta = true, mpc = true,
 }
 
 local function is_media_file(name)
