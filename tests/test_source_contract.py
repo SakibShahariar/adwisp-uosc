@@ -340,6 +340,11 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("path .. '.bak'", FEATURES)
         self.assertIn("recovering ' .. path .. ' from its backup", FEATURES)
 
+    def test_custom_persistence_path_collisions_choose_distinct_fallbacks(self):
+        self.assertIn("local function path_key(path)", FEATURES)
+        self.assertIn("while seen[fallback_key] do", FEATURES)
+        self.assertIn("config[item.key] = fallback", FEATURES)
+
     def test_history_rejects_credential_bearing_remote_urls(self):
         self.assertIn("contains_sensitive_url_data", FEATURES)
         self.assertIn("or key:match('signature')", FEATURES)
