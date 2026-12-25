@@ -132,23 +132,25 @@ do
 	local function path_key(path)
 		return is_windows and path:lower() or path
 	end
+	local function conflicts(path)
+		return seen[path_key(path)] or seen[path_key(path .. '.bak')]
+	end
 	for _, item in ipairs(paths) do
 		local key = path_key(config[item.key])
-		if seen[key] then
-			msg.warn('Adwisp: ' .. item.key .. ' collides with ' .. seen[key] .. '; selecting a separate default path')
+		if conflicts(config[item.key]) then
+			msg.warn('Adwisp: ' .. item.key .. ' collides with another store or its backup; selecting a separate default path')
 			local suffix = item.key:gsub('_path$', ''):gsub('_', '-')
 			local fallback = item.default:gsub('%.json$', '-' .. suffix .. '.json')
-			local fallback_key = path_key(fallback)
 			local index = 2
-			while seen[fallback_key] do
+			while conflicts(fallback) do
 				fallback = item.default:gsub('%.json$', '-' .. suffix .. '-' .. index .. '.json')
-				fallback_key = path_key(fallback)
 				index = index + 1
 			end
 			config[item.key] = fallback
-			key = fallback_key
+			key = path_key(fallback)
 		end
 		seen[key] = item.key
+		seen[path_key(config[item.key] .. '.bak')] = item.key .. ' backup'
 	end
 end
 do
