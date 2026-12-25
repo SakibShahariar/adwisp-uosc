@@ -1147,14 +1147,21 @@ mp.register_script_message('menu-action', function(name, ...)
 	end
 end)
 mp.register_script_message('thumbfast-info', function(json)
-	local data = utils.parse_json(json)
-	if type(data) ~= 'table' or not data.width or not data.height then
-		thumbnail.disabled = true
-		msg.error('thumbfast-info: received json didn\'t produce a table with thumbnail information')
-	else
-		thumbnail = data
-		request_render()
+	if type(json) ~= 'string' then
+		msg.warn('thumbfast-info: ignored non-string thumbnail information')
+		return
 	end
+	local parse_ok, data = pcall(utils.parse_json, json)
+	if not parse_ok or type(data) ~= 'table'
+		or type(data.width) ~= 'number' or type(data.height) ~= 'number'
+		or data.width < 0 or data.height < 0
+		or data.width ~= data.width or data.height ~= data.height
+		or data.width == math.huge or data.height == math.huge then
+		msg.warn('thumbfast-info: ignored invalid thumbnail information')
+		return
+	end
+	thumbnail = data
+	request_render()
 end)
 mp.register_script_message('set', function(name, value)
 	external[name] = value
