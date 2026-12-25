@@ -34,19 +34,15 @@ end
 function Speed:on_options() self:on_coordinates() end
 
 function Speed:speed_step(speed, up)
+	local step = tonumber(options.speed_step)
+	if not step or step ~= step or step <= 0 or step == math.huge then return speed end
 	if options.speed_step_is_factor then
-		if up then
-			return speed * options.speed_step
-		else
-			return speed * 1 / options.speed_step
-		end
-	else
-		if up then
-			return speed + options.speed_step
-		else
-			return speed - options.speed_step
-		end
+		-- A multiplicative step must be greater than one to move in both
+		-- directions. Invalid values become a safe no-op instead of looping.
+		if step <= 1 then return speed end
+		return up and speed * step or speed / step
 	end
+	return up and speed + step or speed - step
 end
 
 function Speed:handle_cursor_down()
@@ -63,18 +59,29 @@ end
 function Speed:on_global_mouse_move()
 	if not self.dragging then return end
 
+	if type(self.notch_spacing) ~= 'number' or self.notch_spacing <= 0
+		or self.notch_spacing ~= self.notch_spacing then return end
+
 	self.dragging.distance = cursor.x - self.dragging.start_x
 	self.dragging.speed_distance = (-self.dragging.distance / self.notch_spacing * self.notch_every)
 
 	local speed_current = state.speed
+	if type(speed_current) ~= 'number' or speed_current ~= speed_current
+		or speed_current == math.huge or speed_current == -math.huge then return end
 	local speed_drag_current = self.dragging.start_speed + self.dragging.speed_distance
 	speed_drag_current = clamp(0.01, speed_drag_current, 100)
 	local drag_dir_up = speed_drag_current > speed_current
 
 	local speed_step_next = speed_current
 	local speed_drag_diff = math.abs(speed_drag_current - speed_current)
-	while math.abs(speed_step_next - speed_current) < speed_drag_diff do
-		speed_step_next = self:speed_step(speed_step_next, drag_dir_up)
+	-- Bound work per pointer event. Bad user options, floating-point stalls,
+	-- or extreme drags must never trap mpv's event loop in an unbounded loop.
+	for _ = 1, 1000 do
+		if math.abs(speed_step_next - speed_current) >= speed_drag_diff then break end
+		local next_speed = self:speed_step(speed_step_next, drag_dir_up)
+		if next_speed == speed_step_next or next_speed ~= next_speed then break end
+		speed_step_next = clamp(0.01, next_speed, 100)
+		if speed_step_next == 0.01 or speed_step_next == 100 then break end
 	end
 	local speed_step_prev = self:speed_step(speed_step_next, not drag_dir_up)
 
