@@ -106,7 +106,7 @@ class AdwispSourceContracts(unittest.TestCase):
             "seek-preview", "audio-menu", "audio-device-menu", "mute",
             "subtitle-menu", "video-settings", "settings", "preferences",
             "playback-settings", "speed", "ab-loop", "repeat", "hwdec",
-            "deinterlace", "file-location", "ignore", "noop",
+            "deinterlace", "custom-aspect-ratio", "custom-scaler", "file-location", "ignore", "noop",
         }
         for value in re.findall(r"value = '([^']+)'", PANELS):
             if value.startswith(("video:", "video-adjust:")):
