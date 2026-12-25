@@ -570,6 +570,8 @@ local function add_library_root(path)
 		return true
 	elseif saved == nil then
 		notify('library root already exists')
+	else
+		notify('could not save library root')
 	end
 	return false
 end
