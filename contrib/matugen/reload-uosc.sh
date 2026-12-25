@@ -101,12 +101,36 @@ if ! command -v socat >/dev/null 2>&1; then
     exit 0
 fi
 
-response="$(printf '%s\n' '{"command":["script-message-to","uosc","reload-options"],"request_id":84721}' |
-    socat -T 2 - "UNIX-CONNECT:$socket" 2>/dev/null || true)"
+ipc_request() {
+    printf '%s\n' "$1" | socat -T 2 - "UNIX-CONNECT:$socket" 2>/dev/null || true
+}
+
+before_response="$(ipc_request '{"command":["get_property","user-data/uosc/reload-generation"],"request_id":84720}')"
+before="$(sed -nE 's/.*"data"[[:space:]]*:[[:space:]]*([0-9]+).*/\1/p' <<<"$before_response" | tail -n 1)"
+before="${before:-0}"
+
+response="$(ipc_request '{"command":["script-message-to","uosc","reload-options"],"request_id":84721}')"
 if ! grep -Eq '"request_id"[[:space:]]*:[[:space:]]*84721' <<<"$response" ||
    ! grep -Eq '"error"[[:space:]]*:[[:space:]]*"success"' <<<"$response"; then
-    printf 'Palette file was updated, but mpv did not confirm the reload command. Previous config is backed up at %s.\n' "$backup_file" >&2
+    printf 'Palette file was updated, but mpv did not accept the reload command. Previous config is backed up at %s.\n' "$backup_file" >&2
     exit 1
 fi
 
-printf 'Adwisp palette validated, saved, and reload command acknowledged by mpv.\n'
+# The IPC command acknowledgement only confirms dispatch. Wait for uosc's
+# reload handler to finish and advance its generation property.
+applied=0
+for attempt in {1..10}; do
+    sleep 0.2
+    current_response="$(ipc_request '{"command":["get_property","user-data/uosc/reload-generation"],"request_id":84722}')"
+    current="$(sed -nE 's/.*"data"[[:space:]]*:[[:space:]]*([0-9]+).*/\1/p' <<<"$current_response" | tail -n 1)"
+    if [[ "$current" =~ ^[0-9]+$ ]] && (( current > before )); then
+        applied=1
+        break
+    fi
+done
+if (( ! applied )); then
+    printf 'Palette file was saved, but uosc did not confirm applying the new options. Previous config is backed up at %s.\n' "$backup_file" >&2
+    exit 1
+fi
+
+printf 'Adwisp palette validated, saved, and uosc confirmed an options reload.\n'
