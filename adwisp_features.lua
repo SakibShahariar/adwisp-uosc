@@ -344,12 +344,17 @@ local library_page = 1
 local library_cache = {}
 local library_page_size = 60
 
+local library_cache_limit = 64
+
 local function read_library_directory(path, force_refresh)
-	local info = utils.file_info(path)
-	if not info or not info.is_dir then return nil, nil, 'directory is unavailable' end
+	local info_ok, info = pcall(utils.file_info, path)
+	if not info_ok or type(info) ~= 'table' or not info.is_dir then
+		return nil, nil, 'directory is unavailable'
+	end
 	local cached = library_cache[path]
 	if not force_refresh and cached and cached.mtime == info.mtime
 		and mp.get_time() - cached.time < 5 then
+		cached.time = mp.get_time()
 		return cached.dirs, cached.files
 	end
 
@@ -358,8 +363,31 @@ local function read_library_directory(path, force_refresh)
 	if not dirs_ok or not files_ok or type(dirs) ~= 'table' or type(files) ~= 'table' then
 		return nil, nil, dirs_error or files_error or dirs or files or 'directory read failed'
 	end
-	table.sort(dirs, function(a, b) return a:lower() < b:lower() end)
-	table.sort(files, function(a, b) return a:lower() < b:lower() end)
+	local function valid_names(names)
+		local result = {}
+		for _, name in ipairs(names) do
+			if type(name) == 'string' and name ~= '' and name ~= '.' and name ~= '..'
+				and not name:find('/', 1, true) and not name:find('\\\\', 1, true)
+				and not name:find('%z') then
+				result[#result + 1] = name
+			end
+		end
+		table.sort(result, function(a, b) return a:lower() < b:lower() end)
+		return result
+	end
+	dirs, files = valid_names(dirs), valid_names(files)
+	if not cached then
+		local count, oldest_path, oldest_time = 0, nil, math.huge
+		for cache_path, item in pairs(library_cache) do
+			count = count + 1
+			if item.time < oldest_time then
+				oldest_path, oldest_time = cache_path, item.time
+			end
+		end
+		if count >= library_cache_limit and oldest_path then
+			library_cache[oldest_path] = nil
+		end
+	end
 	library_cache[path] = {mtime = info.mtime, time = mp.get_time(), dirs = dirs, files = files}
 	return dirs, files
 end
@@ -573,8 +601,12 @@ end
 
 --[[ ACTION HANDLER ]]
 mp.register_script_message('adwisp-feature-action', function(json)
-	local event = utils.parse_json(json)
-	if type(event) ~= 'table' then return end
+	if type(json) ~= 'string' then return end
+	local parse_ok, event = pcall(utils.parse_json, json)
+	if not parse_ok or type(event) ~= 'table' then
+		msg.warn('Adwisp: ignored malformed feature-menu action')
+		return
+	end
 	if event.type == 'search' then
 		add_library_root(event.query)
 		return
