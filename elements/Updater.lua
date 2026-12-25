@@ -107,6 +107,13 @@ end
 ---@param msg string
 function Updater:append_output(msg)
 	self.output = (self.output or '') .. ass_escape('\n' .. cleanup_output(msg))
+	-- Keep the OSD output compact; retain the newest diagnostic lines.
+	local lines = {}
+	for line in (self.output .. '\\N'):gmatch('(.-)\\N') do
+		lines[#lines + 1] = line
+	end
+	while #lines > 4 do table.remove(lines, 1) end
+	self.output = table.concat(lines, '\\N')
 	request_render()
 end
 
