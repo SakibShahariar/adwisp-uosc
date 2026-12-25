@@ -165,7 +165,8 @@ function Updater:check()
 
 		response = type(response) == 'table' and response or {}
 		local body = type(response.body) == 'string' and response.body or ''
-		local release = utils.parse_json(body)
+		local parse_ok, release = pcall(utils.parse_json, body)
+		if not parse_ok then release = nil end
 		if response.status == 404 then
 			self.release = nil
 			self.update_available = false
@@ -271,15 +272,17 @@ function Updater:update()
 	end
 
 	if state.platform == 'windows' then
-		local powershell_url = asset_url:gsub("'", "''")
+		-- Keep release metadata out of PowerShell source.
 		local command = "$ErrorActionPreference = 'Stop'; $p = Join-Path $env:TEMP 'adwisp-install.ps1'; " ..
-			"Invoke-WebRequest -UseBasicParsing -Uri '" .. powershell_url .. "' -OutFile $p; " ..
+			"Invoke-WebRequest -UseBasicParsing -Uri $env:ADWISP_INSTALLER_URL -OutFile $p; " ..
 			"$h = (Get-FileHash -Algorithm SHA256 $p).Hash.ToLower(); " ..
 			"if ($h -ne '" .. expected_digest:lower() .. "') { throw 'Installer SHA-256 mismatch' }; & $p"
+		local env = utils.get_env_list()
+		env[#env + 1] = 'ADWISP_INSTALLER_URL=' .. asset_url
 		mp.command_native_async({
 			name = 'subprocess', capture_stderr = true, capture_stdout = true,
 			playback_only = false, args = {'powershell', '-NoProfile', '-Command', command},
-			env = utils.get_env_list(),
+			env = env,
 		}, handle_result)
 	else
 		local missing = {}
