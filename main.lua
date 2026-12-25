@@ -1162,7 +1162,7 @@ mp.register_script_message('set', function(name, value)
 end)
 -- Re-read script-opts/uosc.conf on demand (e.g. after a Matugen palette
 -- regeneration) so option changes such as colors apply without restarting mpv.
-local reload_generation = 0
+local reload_generation = mp.get_property_number('user-data/uosc/reload-generation', 0)
 mp.register_script_message('reload-options', function()
 	local ok, err = pcall(function()
 		opt.read_options(options, 'uosc', handle_options)
