@@ -31,7 +31,7 @@ local function show_main_menu()
 				items = {
 					{title = 'Open file', icon = 'file_open', value = 'open-file'},
 					{title = 'Open recent', icon = 'history', value = 'recent'},
-					{title = 'Video library', icon = 'video_library', value = 'library'},
+					{title = 'Media library', icon = 'video_library', value = 'library'},
 					{separator = true, selectable = false, value = 'ignore'},
 					{title = 'Properties', icon = 'info', value = 'properties'},
 					{title = 'Show info', icon = 'help', value = 'show-info'},
@@ -47,7 +47,7 @@ local function show_main_menu()
 					{separator = true, selectable = false, value = 'ignore'},
 					{title = 'Seek forward', hint = '→', icon = 'forward_10', value = 'seek-fwd'},
 					{title = 'Seek backward', hint = '←', icon = 'replay_10', value = 'seek-back'},
-					{title = 'Seek position info', icon = 'schedule', value = 'seek-preview'},
+					{title = 'Playback position', icon = 'schedule', value = 'seek-preview'},
 				},
 			},
 			{
@@ -74,7 +74,7 @@ local function show_playback_settings()
 	local speed = num(mp.get_property_native('speed'), 1)
 	local loop = mp.get_property_native('loop-file') or 'no'
 	local hwdec = mp.get_property_native('hwdec') or 'auto'
-	local deint = mp.get_property_native('deinterlace') or 'no'
+	local deint = mp.get_property_native('deinterlace') == true
 	open({
 		type = 'adwisp-playback-settings',
 		title = 'Playback Settings',
@@ -84,10 +84,13 @@ local function show_playback_settings()
 			{title = 'Playback speed', hint = string.format('%.2fx', speed),
 				icon = 'speed', value = 'speed'},
 			{separator = true, selectable = false, value = 'ignore'},
-			{title = 'A-B loop', hint = (mp.get_property_native('ab-loop-a') and mp.get_property_native('ab-loop-a') ~= 'no') and 'Active' or 'Off', icon = 'loop', value = 'ab-loop'},
-			{title = 'Repeat mode', hint = tostring(loop), icon = 'repeat', value = 'repeat'},
-			{title = 'Hardware decoding', hint = tostring(hwdec), icon = 'memory', value = 'hwdec'},
-			{title = 'Deinterlace', hint = tostring(deint), icon = 'deinterlace', value = 'deinterlace'},
+			{title = 'A–B loop', hint = (tonumber(mp.get_property('ab-loop-a')) and tonumber(mp.get_property('ab-loop-b'))) and 'Active · click to clear'
+				or tonumber(mp.get_property('ab-loop-a')) and 'A set · click to set B' or 'Off · click to set A', icon = 'loop', value = 'ab-loop'},
+			{title = 'Repeat current file', hint = loop == 'inf' and 'On' or loop == 'no' and 'Off' or ('Loop count: ' .. tostring(loop)), icon = 'repeat', value = 'repeat'},
+			{title = 'Hardware decoding', hint = ({
+				auto = 'Automatic', no = 'Disabled', ['auto-safe'] = 'Automatic (safe)',
+				['auto-copy'] = 'Automatic (copy-back)',
+			})[hwdec] or tostring(hwdec), icon = 'memory', value = 'hwdec'},
 		},
 	})
 end
@@ -147,9 +150,7 @@ local function show_settings()
 		items = {
 			{title = 'Adwisp preferences', icon = 'settings', value = 'preferences'},
 			{title = 'Playback', icon = 'play_arrow', value = 'playback-settings'},
-			{title = 'Audio', icon = 'graphic_eq', value = 'audio-menu'},
-			{title = 'Subtitles', icon = 'subtitles', value = 'subtitle-menu'},
-			{title = 'Video', icon = 'theaters', value = 'video-settings'},
+						{title = 'Video', icon = 'theaters', value = 'video-settings'},
 		},
 	})
 end
@@ -166,7 +167,7 @@ local function show_seek_preview()
 	end
 	open({
 		type = 'adwisp-seek-preview',
-		title = 'Seek preview',
+		title = 'Playback position',
 		footnote = fmt(pos) .. ' / ' .. fmt(duration),
 		callback = callback(),
 		items = {
@@ -242,7 +243,7 @@ mp.register_script_message('adwisp-panel-action', function(json)
 	elseif value == 'speed' then
 		local presets = {0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4}
 		local current = num(mp.get_property_native('speed'), 1)
-		local next_index = 1
+		local next_index
 		for index, preset in ipairs(presets) do
 			if math.abs(preset - current) < 0.001 then
 				next_index = index % #presets + 1
@@ -252,6 +253,10 @@ mp.register_script_message('adwisp-panel-action', function(json)
 				break
 			end
 		end
+		-- A custom speed advances to the next higher preset. If it is already
+		-- above the preset range, step down to the largest preset instead of
+		-- unexpectedly wrapping all the way to 0.5x.
+		next_index = next_index or #presets
 		check_set(mp.set_property_number('speed', presets[next_index]), 'playback speed')
 		show_playback_settings()
 	elseif value == 'ab-loop' then
