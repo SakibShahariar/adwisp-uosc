@@ -74,7 +74,6 @@ local function show_playback_settings()
 	local speed = num(mp.get_property_native('speed'), 1)
 	local loop = mp.get_property_native('loop-file') or 'no'
 	local hwdec = mp.get_property_native('hwdec') or 'auto'
-	local deint = mp.get_property_native('deinterlace') == true
 	open({
 		type = 'adwisp-playback-settings',
 		title = 'Playback Settings',
