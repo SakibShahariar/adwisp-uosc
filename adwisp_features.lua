@@ -200,7 +200,8 @@ local function contains_sensitive_url_data(path)
 	local function has_sensitive_parameter(parameters)
 		if not parameters then return false end
 		for pair in parameters:gmatch('[^&]+') do
-			local key = (pair:match('^([^=]+)') or pair):lower():gsub('%%[%da-f][%da-f]', '')
+			local key = (pair:match('^([^=]+)') or pair):gsub('%+', ' ')
+			key = key:gsub('%%(%x%x)', function(hex) return string.char(tonumber(hex, 16)) end):lower()
 			if key:match('token') or key:match('secret') or key:match('password')
 				or key:match('signature') or key:match('credential') or key:match('session')
 				or key:match('authorization') or key == 'auth' or key == 'key'
