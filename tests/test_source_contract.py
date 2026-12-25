@@ -59,6 +59,12 @@ class AdwispSourceContracts(unittest.TestCase):
             self.assertIn(action, FEATURES)
         self.assertIn("value:sub(17)", FEATURES)
 
+    def test_library_mutations_roll_back_when_persistence_fails(self):
+        self.assertIn("local function mutate_library_list(key, mutate)", FEATURES)
+        self.assertIn("if save_json(config.library_path, library) then return true end", FEATURES)
+        self.assertIn("library[key] = backup", FEATURES)
+        self.assertIn("could not save favorite", FEATURES)
+
     def test_adwisp_shortcuts_do_not_conflict(self):
         self.assertIn("mp.add_key_binding('CTRL+ALT+F4', 'adwisp-settings'", PANELS)
         self.assertIn("mp.add_key_binding('CTRL+ALT+F5', 'adwisp-preferences-menu'", FEATURES)
