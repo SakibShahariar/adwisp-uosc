@@ -352,6 +352,10 @@ local function read_library_directory(path, force_refresh)
 		return nil, nil, 'directory is unavailable'
 	end
 	local cached = library_cache[path]
+	if force_refresh then
+		library_cache[path] = nil
+		cached = nil
+	end
 	if not force_refresh and cached and cached.mtime == info.mtime
 		and mp.get_time() - cached.time < 5 then
 		cached.time = mp.get_time()
