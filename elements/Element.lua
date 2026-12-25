@@ -34,8 +34,11 @@ function Element:init(id, props)
 
 	-- Flash timer
 	self._flash_out_timer = mp.add_timeout(options.flash_duration / 1000, function()
+		if self.destroyed then return end
 		local function getTo() return self.proximity end
-		local function onTweenEnd() self.forced_visibility = nil end
+		local function onTweenEnd()
+			if not self.destroyed then self.forced_visibility = nil end
+		end
 		if self.enabled then
 			self:tween_property('forced_visibility', self:get_visibility(), getTo, onTweenEnd)
 		else
@@ -48,15 +51,27 @@ function Element:init(id, props)
 end
 
 function Element:destroy()
-	self:dispose()
+	if self.destroyed then return end
+	-- Mark dead before cancelling asynchronous work so callbacks cannot mutate
+	-- this element while its resources are being torn down.
 	self.destroyed = true
+	if self._flash_out_timer then self._flash_out_timer:kill() end
+	if self._flash_progress_timer then self._flash_progress_timer:kill() end
+	self:tween_stop()
+	self:dispose()
 	self:remove_key_bindings()
 	Elements:remove(self)
 end
 
 -- Calls all disposers registered for this element (usually mpv events/prop observers).
 function Element:dispose()
-	for _, disposer in ipairs(self._disposers) do disposer() end
+	if self._disposed then return end
+	self._disposed = true
+	for _, disposer in ipairs(self._disposers) do
+		local ok, err = pcall(disposer)
+		if not ok then msg.warn('uosc: element disposer failed: ' .. tostring(err)) end
+	end
+	self._disposers = {}
 end
 
 function Element:reset_proximity() self.proximity, self.proximity_raw = 0, math.huge end
@@ -134,7 +149,7 @@ function Element:tween(from, to, setter, duration_or_callback, callback)
 		from, to, setter, duration_or_callback,
 		function()
 			self._kill_tween = nil
-			if callback then callback() end
+			if not self.destroyed and callback then callback() end
 		end
 	)
 end
