@@ -347,6 +347,7 @@ local function current_file_directory()
 end
 
 local library_browse_path = ''
+local library_browse_root = ''
 local library_page = 1
 local library_cache = {}
 local library_page_size = 60
@@ -405,6 +406,7 @@ end
 
 local function show_library_menu(path, page, force_refresh)
 	path = path or ''
+	if path == '' then library_browse_root = '' end
 	library_browse_path = path
 	library_page = math.max(1, tonumber(page) or 1)
 	local entries = {}
@@ -466,7 +468,9 @@ local function show_library_menu(path, page, force_refresh)
 			entries[#entries + 1] = {title = 'Your library is empty', hint = 'Add a folder in Manage library', selectable = false, value = 'ignore', icon = 'info'}
 		end
 	else
-		entries[#entries + 1] = {title = '..', hint = 'Parent folder', value = 'browse:' .. utils.join_path(path, '..'), icon = 'arrow_upward'}
+		if path ~= library_browse_root then
+			entries[#entries + 1] = {title = '..', hint = 'Parent folder', value = 'browse:' .. utils.join_path(path, '..'), icon = 'arrow_upward'}
+		end
 		entries[#entries + 1] = {
 			title = contains(library.favorites, path) and 'Remove folder from favorites' or 'Add folder to favorites',
 			value = 'favorite-toggle:' .. path, icon = 'star',
@@ -696,7 +700,9 @@ mp.register_script_message('adwisp-feature-action', function(json)
 	elseif value == 'library-page:prev' then
 		show_library_menu(library_browse_path, library_page - 1)
 	elseif value:match('^browse:') then
-		show_library_menu(value:sub(8))
+		local target = value:sub(8)
+		if library_browse_path == '' then library_browse_root = target end
+		show_library_menu(target)
 	elseif value:match('^play:') then
 		mp.commandv('loadfile', value:sub(6), 'replace')
 	elseif value == 'toggle-history' then
