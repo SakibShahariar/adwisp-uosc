@@ -210,7 +210,7 @@ function Updater:check()
 end
 
 function Updater:update()
-	if self.state == 'pending' then return end
+	if self.state == 'pending' or self.destroyed then return end
 	if not self.release or not self.update_available then
 		self:display_error('No verified Adwisp release is available to install.')
 		return
@@ -277,10 +277,17 @@ function Updater:update()
 			})
 			if cleanup_output(result and result.stdout or '') == '' then missing[#missing + 1] = name end
 		end
+		local function has_command(name)
+			local result = mp.command_native({
+				name = 'subprocess', capture_stdout = true, playback_only = false,
+				args = {'which', name},
+			})
+			return result and result.status == 0
+		end
 		local digest_command
-		if mp.command_native({name = 'subprocess', capture_stdout = true, playback_only = false, args = {'which', 'sha256sum'}}) then
+		if has_command('sha256sum') then
 			digest_command = 'echo ' .. string.format('%q', expected_digest .. '  ') .. '"$tmp" | sha256sum -c -'
-		elseif mp.command_native({name = 'subprocess', capture_stdout = true, playback_only = false, args = {'which', 'shasum'}}) then
+		elseif has_command('shasum') then
 			digest_command = 'test "$(shasum -a 256 "$tmp" | cut -d " " -f1)" = ' .. string.format('%q', expected_digest)
 		else
 			missing[#missing + 1] = 'sha256sum or shasum'
