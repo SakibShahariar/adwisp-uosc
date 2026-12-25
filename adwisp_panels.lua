@@ -242,8 +242,12 @@ local function run_menu(name)
 end
 
 mp.register_script_message('adwisp-panel-action', function(json)
-	local event = utils.parse_json(json)
-	if type(event) ~= 'table' then return end
+	if type(json) ~= 'string' then return end
+	local parse_ok, event = pcall(utils.parse_json, json)
+	if not parse_ok or type(event) ~= 'table' then
+		msg.warn('Adwisp: ignored malformed panel action')
+		return
+	end
 	if event.type == 'search' then
 		local query = type(event.query) == 'string' and event.query:gsub('^%s+', ''):gsub('%s+$', '') or ''
 		if event.menu_id == 'adwisp-custom-aspect' then
