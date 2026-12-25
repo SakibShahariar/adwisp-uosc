@@ -433,6 +433,13 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("Dedicated touch gestures", README)
         self.assertIn("ASS-rendered overlay", README)
 
+    def test_matugen_waits_for_uosc_reload_handler_completion(self):
+        helper = (ROOT / "contrib" / "matugen" / "reload-uosc.sh").read_text(encoding="utf-8")
+        self.assertIn("user-data/uosc/reload-generation", MAIN)
+        self.assertIn("local reload_generation = 0", MAIN)
+        self.assertIn("current > before", helper)
+        self.assertIn("did not confirm applying the new options", helper)
+
     def test_matugen_validates_palette_and_serializes_reload(self):
         helper = (ROOT / "contrib" / "matugen" / "reload-uosc.sh").read_text(encoding="utf-8")
         self.assertIn("flock -x 9", helper)
