@@ -335,7 +335,10 @@ mp.register_script_message('adwisp-panel-action', function(json)
 			for index, choice in ipairs(choices) do
 				if choice == current then next_index = index % #choices + 1 break end
 			end
-			check_set(mp.set_property(prop, choices[next_index]), prop)
+			local selected = choices[next_index]
+			if check_set(mp.set_property(prop, selected), prop) then
+				mp.commandv('script-message-to', 'adwisp_features', 'adwisp-video-unscaled-preference', selected)
+			end
 		elseif prop == 'video-aspect-override' then
 			local choices = {'no', '16:9', '4:3', '2.35:1'}
 			local current = mp.get_property(prop) or 'no'
