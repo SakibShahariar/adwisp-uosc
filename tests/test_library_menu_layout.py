@@ -24,8 +24,8 @@ class LibraryMenuLayoutContracts(unittest.TestCase):
     def test_library_root_and_favorite_navigation_remains_available(self):
         self.assertIn("value = kind == 'dir' and ('browse:' .. favorite)", FEATURES)
         self.assertIn("value = available and ('browse:' .. root) or 'ignore'", FEATURES)
-        self.assertIn("value = 'browse:' .. full", FEATURES)
-        self.assertIn("value = 'play:' .. full", FEATURES)
+        self.assertIn("value = 'browse:' .. utils.join_path(path, name)", FEATURES)
+        self.assertIn("value = 'play:' .. utils.join_path(path, name)", FEATURES)
 
 
 if __name__ == "__main__":
