@@ -385,6 +385,13 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("'Repeat current file'", PANELS)
         self.assertIn("['auto-copy'] = 'Automatic (copy-back)'", PANELS)
 
+    def test_ab_loop_handles_b_only_and_rejects_invalid_point_order(self):
+        self.assertIn("'B set · click to set A'", PANELS)
+        self.assertIn("if position <= a then", PANELS)
+        self.assertIn("if position >= b then", PANELS)
+        self.assertIn("move playback past point A", PANELS)
+        self.assertIn("move playback before point B", PANELS)
+
     def test_custom_speed_above_presets_does_not_wrap_to_minimum(self):
         self.assertIn("next_index = next_index or #presets", PANELS)
 
