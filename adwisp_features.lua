@@ -283,7 +283,9 @@ local function entry_kind(path)
 	if is_remote_path(path) then return 'missing' end
 	local ok, info = pcall(utils.file_info, path)
 	if not ok or type(info) ~= 'table' then return 'missing' end
-	return info.is_dir and 'dir' or 'file'
+	if info.is_dir then return 'dir' end
+	if info.is_file then return 'file' end
+	return 'missing'
 end
 
 local media_extensions = {
@@ -328,10 +330,34 @@ local function current_file_directory()
 end
 
 local library_browse_path = ''
+local library_page = 1
+local library_cache = {}
+local library_page_size = 60
 
-local function show_library_menu(path)
+local function read_library_directory(path, force_refresh)
+	local info = utils.file_info(path)
+	if not info or not info.is_dir then return nil, nil, 'directory is unavailable' end
+	local cached = library_cache[path]
+	if not force_refresh and cached and cached.mtime == info.mtime
+		and mp.get_time() - cached.time < 5 then
+		return cached.dirs, cached.files
+	end
+
+	local dirs_ok, dirs, dirs_error = pcall(utils.readdir, path, 'dirs')
+	local files_ok, files, files_error = pcall(utils.readdir, path, 'files')
+	if not dirs_ok or not files_ok or type(dirs) ~= 'table' or type(files) ~= 'table' then
+		return nil, nil, dirs_error or files_error or dirs or files or 'directory read failed'
+	end
+	table.sort(dirs, function(a, b) return a:lower() < b:lower() end)
+	table.sort(files, function(a, b) return a:lower() < b:lower() end)
+	library_cache[path] = {mtime = info.mtime, time = mp.get_time(), dirs = dirs, files = files}
+	return dirs, files
+end
+
+local function show_library_menu(path, page, force_refresh)
 	path = path or ''
 	library_browse_path = path
+	library_page = math.max(1, tonumber(page) or 1)
 	local entries = {}
 	if path == '' then
 		for _, favorite in ipairs(library.favorites) do
@@ -391,37 +417,49 @@ local function show_library_menu(path)
 			entries[#entries + 1] = {title = 'Your library is empty', hint = 'Add a folder in Manage library', selectable = false, value = 'ignore', icon = 'info'}
 		end
 	else
-		entries[#entries + 1] = { title = '..', hint = 'Parent folder', value = 'browse:' .. utils.join_path(path, '..'), icon = 'arrow_upward' }
+		entries[#entries + 1] = {title = '..', hint = 'Parent folder', value = 'browse:' .. utils.join_path(path, '..'), icon = 'arrow_upward'}
 		entries[#entries + 1] = {
 			title = contains(library.favorites, path) and 'Remove folder from favorites' or 'Add folder to favorites',
 			value = 'favorite-toggle:' .. path, icon = 'star',
 		}
-		local ok, listing, read_error = pcall(utils.readdir, path)
-		if ok and type(listing) == 'table' then
-			table.sort(listing, function(a, b)
-				local a_dir = entry_kind(utils.join_path(path, a)) == 'dir'
-				local b_dir = entry_kind(utils.join_path(path, b)) == 'dir'
-				if a_dir ~= b_dir then return a_dir end
-				return a:lower() < b:lower()
-			end)
-			for _, name in ipairs(listing) do
+		entries[#entries + 1] = {title = 'Refresh folder', value = 'library-refresh', icon = 'refresh'}
+		local dirs, files, read_error = read_library_directory(path, force_refresh)
+		if dirs and files then
+			local candidates = {}
+			for _, name in ipairs(dirs) do
 				if type(name) == 'string' and not name:match('^%.') then
 					local full = utils.join_path(path, name)
-					if entry_kind(full) == 'dir' then
-						entries[#entries + 1] = { title = name, value = 'browse:' .. full, icon = 'folder' }
-					elseif is_media_file(name) then
-						entries[#entries + 1] = { title = name, value = 'play:' .. full, icon = 'movie' }
-					end
+					candidates[#candidates + 1] = {title = name, value = 'browse:' .. full, icon = 'folder'}
 				end
 			end
+			for _, name in ipairs(files) do
+				if type(name) == 'string' and not name:match('^%.') and is_media_file(name) then
+					local full = utils.join_path(path, name)
+					candidates[#candidates + 1] = {title = name, value = 'play:' .. full, icon = 'movie'}
+				end
+			end
+			local total_pages = math.max(1, math.ceil(#candidates / library_page_size))
+			library_page = math.min(library_page, total_pages)
+			local first = (library_page - 1) * library_page_size + 1
+			local last = math.min(#candidates, first + library_page_size - 1)
+			if total_pages > 1 then
+				entries[#entries + 1] = {title = 'Page ' .. library_page .. ' of ' .. total_pages, selectable = false, value = 'ignore', icon = 'list'}
+			end
+			if library_page > 1 then entries[#entries + 1] = {title = 'Previous page', value = 'library-page:prev', icon = 'chevron_left'} end
+			for index = first, last do entries[#entries + 1] = candidates[index] end
+			if library_page < total_pages then entries[#entries + 1] = {title = 'Next page', value = 'library-page:next', icon = 'chevron_right'} end
+			if #candidates == 0 then
+				entries[#entries + 1] = {title = 'No supported media or folders', selectable = false, value = 'ignore', icon = 'info'}
+			end
 		else
-			msg.warn('Adwisp: could not read library directory ' .. path .. ': ' .. tostring(read_error or listing))
-			entries[#entries + 1] = { title = 'Unable to read folder', selectable = false, value = 'ignore', icon = 'warning' }
+			msg.warn('Adwisp: could not read library directory ' .. path .. ': ' .. tostring(read_error))
+			entries[#entries + 1] = {title = 'Unable to read folder', selectable = false, value = 'ignore', icon = 'warning'}
 		end
-		if #entries == 2 then entries[#entries + 1] = { title = 'No supported media or folders', selectable = false, value = 'ignore', icon = 'info' } end
 	end
 	open_uosc_menu({
 		type = 'adwisp-library', title = path ~= '' and path or 'Media library',
+		search_style = path ~= '' and 'palette' or nil,
+		search_debounce = path ~= '' and 'submit' or nil,
 		items = entries,
 		callback = {mp.get_script_name(), 'adwisp-feature-action'},
 	})
