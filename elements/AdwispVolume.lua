@@ -49,6 +49,10 @@ function AdwispVolume:on_display() self:update_dimensions() end
 function AdwispVolume:on_options() self:update_dimensions() end
 function AdwispVolume:on_coordinates() self:update_dimensions() end
 
+function AdwispVolume:on_global_mouse_leave()
+	self._stop_dragging()
+end
+
 function AdwispVolume:render()
 	local visibility = self:get_visibility()
 	if visibility <= 0 then return end
