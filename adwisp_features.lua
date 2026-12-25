@@ -17,8 +17,8 @@ local function read_json_file(path)
 	if type(contents) ~= 'string' or not close_ok or close_result == nil then
 		return nil, read_error or close_error or 'read/close failed'
 	end
-	local data = utils.parse_json(contents)
-	if type(data) ~= 'table' then return nil, 'invalid JSON' end
+	local parse_ok, data = pcall(utils.parse_json, contents)
+	if not parse_ok or type(data) ~= 'table' then return nil, 'invalid JSON' end
 	return data
 end
 
