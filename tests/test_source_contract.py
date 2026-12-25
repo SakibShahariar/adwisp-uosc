@@ -125,6 +125,13 @@ class AdwispSourceContracts(unittest.TestCase):
         self.assertIn("'ADWISP_INSTALLER_URL=' .. asset_url", UPDATER)
         self.assertNotIn("string.format('%q', asset_url)", UPDATER)
 
+    def test_updater_parses_untrusted_release_json_without_throwing(self):
+        self.assertIn("pcall(utils.parse_json, body)", UPDATER)
+
+    def test_windows_updater_does_not_interpolate_release_url_into_powershell(self):
+        self.assertIn("-Uri $env:ADWISP_INSTALLER_URL", UPDATER)
+        self.assertNotIn('.. powershell_url ..', UPDATER)
+
 
     def test_adwisp_semantic_theme_roles_are_configurable(self):
         for role in ("surface", "surface_variant", "hover", "selected", "accent",
