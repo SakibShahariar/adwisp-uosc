@@ -6,6 +6,19 @@ Adwisp renders through mpv's ASS overlay system; it does **not** embed native GT
 
 Because the interface is drawn by mpv rather than GTK, toolbar and headerbar controls use pointer-driven hover/pressed feedback rather than native GTK focus rings or widget accessibility semantics. Menus retain their own keyboard navigation and selection behavior.
 
+### Accessibility and input limitations
+
+Adwisp is an mpv ASS OSD, not a native GTK/libadwaita widget tree. This distinction has practical limits:
+
+- **Screen readers:** OSD controls do not expose native GTK accessibility roles, names, values, or a navigable accessibility tree. Screen-reader users should not expect the toolbar or menus to be announced like a native application.
+- **Keyboard:** uosc menus support keyboard navigation and selection. Toolbar and headerbar actions are primarily pointer-driven and do not currently provide a complete tab/focus-navigation model.
+- **Focus visibility:** pointer hover and pressed feedback are visual states, not substitutes for a persistent keyboard focus indicator.
+- **Touch and gestures:** interaction follows mpv's mouse/input event model. Dedicated touch gestures, multi-touch, and mobile-style hit-target guarantees are not provided.
+- **Scaling:** dimensions are calculated by the OSD layout and mpv display scale. This is not the same as GTK text scaling or per-widget accessibility scaling.
+- **Contrast:** semantic palette roles are configurable, but custom palettes can still produce insufficient contrast. Users should verify their chosen colors against the actual video and OSD backgrounds.
+
+These are architectural limitations of an ASS-rendered overlay, not evidence that Adwisp has native GTK accessibility support. Improvements to keyboard operation and visual state consistency are possible, but native screen-reader integration would require a different UI architecture or support from mpv itself.
+
 Alongside the visual redesign, Adwisp provides a truly centered primary transport group and a right-aligned toolbar with distinct volume, playback-mode, track, and player-action groups, a persistent headerbar, playback history, a local media library, and additional playback/settings panels. The track title lives in the header, and the full-width timeline sits beneath the control row with elapsed and remaining times at opposite ends.
 
 The fork is currently based on **uosc 5.11.0**. The current Adwisp updater version identifier is **0.1.0**.
@@ -18,7 +31,7 @@ The fork is currently based on **uosc 5.11.0**. The current Adwisp updater versi
 - Persistent top bar and progress line.
 - uosc menus for file, playback, audio, subtitle, and video actions.
 - Recent playback history with resume positions.
-- Local video/audio library with directory navigation, configurable roots, and favorites.
+- Local media library for audio and video with directory navigation, configurable roots, and favorites.
 - Adwisp preferences for history enablement and history size.
 - Still-image fit and zoom controls.
 - Playback settings for speed, A–B loop, repeat, hardware decoding, and deinterlacing.
