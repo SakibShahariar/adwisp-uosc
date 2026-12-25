@@ -118,6 +118,25 @@ local config = {
 	history_limit = 30,
 	history_enabled = true,
 }
+
+-- A single file must not serve multiple stores: each save would otherwise
+-- overwrite another store's schema. Fall back to the affected default path.
+do
+	local paths = {
+		{key = 'history_path', default = option_path('adwisp-recent-file', '~~/adwisp-recent.json')},
+		{key = 'library_path', default = option_path('adwisp-library-file', '~~/adwisp-library.json')},
+		{key = 'preferences_path', default = option_path('adwisp-preferences-file', '~~/adwisp-preferences.json')},
+	}
+	local seen = {}
+	for _, item in ipairs(paths) do
+		local path = config[item.key]
+		if seen[path] then
+			msg.warn('Adwisp: ' .. item.key .. ' collides with ' .. seen[path] .. '; using its default path')
+			config[item.key] = item.default
+		end
+		seen[config[item.key]] = item.key
+	end
+end
 do
 	local prefs = json_file(config.preferences_path, {})
 	if type(prefs.history_enabled) == 'boolean' then
@@ -145,15 +164,35 @@ local function valid_nonnegative_number(value)
 	return number and number == number and number >= 0 and number < math.huge and number or nil
 end
 
+local function contains_sensitive_url_data(path)
+	if type(path) ~= 'string' or not path:match('^%a[%w+.-]*://') then return false end
+	local query = path:match('%?([^#]*)')
+	if not query then return false end
+	for pair in query:gmatch('[^&]+') do
+		local key = pair:match('^([^=]+)') or pair
+		key = key:lower():gsub('%%[%da-f][%da-f]', '')
+		if key:match('token') or key:match('secret') or key:match('password')
+			or key:match('signature') or key:match('credential') or key == 'auth'
+			or key == 'key' or key == 'api_key' then
+			return true
+		end
+	end
+	return false
+end
+
 do
 	local valid_entries = {}
 	for _, entry in ipairs(recent.entries) do
-		if type(entry) == 'table' and type(entry.path) == 'string' and entry.path ~= '' then
+		if type(entry) == 'table' and type(entry.path) == 'string' and entry.path ~= ''
+			and not contains_sensitive_url_data(entry.path) then
+			local position = valid_nonnegative_number(entry.position) or 0
+			local duration = valid_nonnegative_number(entry.duration) or 0
+			if duration > 0 then position = math.min(position, duration) end
 			valid_entries[#valid_entries + 1] = {
 				path = entry.path,
 				title = type(entry.title) == 'string' and entry.title or entry.path,
-				position = valid_nonnegative_number(entry.position) or 0,
-				duration = valid_nonnegative_number(entry.duration) or 0,
+				position = position,
+				duration = duration,
 			}
 		end
 	end
@@ -163,7 +202,7 @@ end
 local function remember_current()
 	if not config.history_enabled then return end
 	local path = mp.get_property_native('path')
-	if type(path) ~= 'string' or path == '' then return end
+	if type(path) ~= 'string' or path == '' or contains_sensitive_url_data(path) then return end
 	local pos = valid_nonnegative_number(mp.get_property_native('time-pos')) or 0
 	local duration = valid_nonnegative_number(mp.get_property_native('duration')) or 0
 	if duration > 0 and pos > duration * 0.98 then pos = 0 end
@@ -535,14 +574,13 @@ mp.register_script_message('adwisp-feature-action', function(json)
 		show_preferences_menu()
 	elseif value == 'cycle-limit' then
 		local limits = { 10, 20, 30, 50, 100 }
-		for index, limit in ipairs(limits) do
-			if limit == config.history_limit then
-				config.history_limit = limits[index % #limits + 1]
-				while #recent.entries > config.history_limit do recent.entries[#recent.entries] = nil end
-				save_json(config.history_path, recent)
-				break
-			end
+		local next_limit = limits[1]
+		for _, limit in ipairs(limits) do
+			if limit > config.history_limit then next_limit = limit break end
 		end
+		config.history_limit = next_limit
+		while #recent.entries > config.history_limit do recent.entries[#recent.entries] = nil end
+		save_json(config.history_path, recent)
 		save_json(config.preferences_path, {
 			history_enabled = config.history_enabled,
 			history_limit = config.history_limit,
