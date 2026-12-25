@@ -492,30 +492,43 @@ local function show_library_menu(path, page, force_refresh)
 		entries[#entries + 1] = {title = 'Refresh folder', value = 'library-refresh', icon = 'refresh'}
 		local dirs, files, read_error = read_library_directory(path, force_refresh)
 		if dirs and files then
-			local candidates = {}
+			-- Count first, then materialize only the visible page. This avoids a
+			-- second full-size table for directories containing many entries.
+			local directory_count, media_count = 0, 0
 			for _, name in ipairs(dirs) do
-				if type(name) == 'string' and not name:match('^%.') then
-					local full = utils.join_path(path, name)
-					candidates[#candidates + 1] = {title = name, value = 'browse:' .. full, icon = 'folder'}
-				end
+				if not name:match('^%.') then directory_count = directory_count + 1 end
 			end
 			for _, name in ipairs(files) do
-				if type(name) == 'string' and not name:match('^%.') and is_media_file(name) then
-					local full = utils.join_path(path, name)
-					candidates[#candidates + 1] = {title = name, value = 'play:' .. full, icon = 'movie'}
-				end
+				if not name:match('^%.') and is_media_file(name) then media_count = media_count + 1 end
 			end
-			local total_pages = math.max(1, math.ceil(#candidates / library_page_size))
+			local total_entries = directory_count + media_count
+			local total_pages = math.max(1, math.ceil(total_entries / library_page_size))
 			library_page = math.min(library_page, total_pages)
 			local first = (library_page - 1) * library_page_size + 1
-			local last = math.min(#candidates, first + library_page_size - 1)
+			local last = math.min(total_entries, first + library_page_size - 1)
 			if total_pages > 1 then
 				entries[#entries + 1] = {title = 'Page ' .. library_page .. ' of ' .. total_pages, selectable = false, value = 'ignore', icon = 'list'}
 			end
 			if library_page > 1 then entries[#entries + 1] = {title = 'Previous page', value = 'library-page:prev', icon = 'chevron_left'} end
-			for index = first, last do entries[#entries + 1] = candidates[index] end
+			local index = 0
+			for _, name in ipairs(dirs) do
+				if not name:match('^%.') then
+					index = index + 1
+					if index >= first and index <= last then
+						entries[#entries + 1] = {title = name, value = 'browse:' .. utils.join_path(path, name), icon = 'folder'}
+					end
+				end
+			end
+			for _, name in ipairs(files) do
+				if not name:match('^%.') and is_media_file(name) then
+					index = index + 1
+					if index >= first and index <= last then
+						entries[#entries + 1] = {title = name, value = 'play:' .. utils.join_path(path, name), icon = 'movie'}
+					end
+				end
+			end
 			if library_page < total_pages then entries[#entries + 1] = {title = 'Next page', value = 'library-page:next', icon = 'chevron_right'} end
-			if #candidates == 0 then
+			if total_entries == 0 then
 				entries[#entries + 1] = {title = 'No supported media or folders', selectable = false, value = 'ignore', icon = 'info'}
 			end
 		else
