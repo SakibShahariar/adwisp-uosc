@@ -25,10 +25,20 @@ BUFFERING_INDICATOR = (ROOT / "elements" / "BufferingIndicator.lua").read_text(e
 
 class AdwispSourceContracts(unittest.TestCase):
     def test_library_lists_directories_and_known_media_types(self):
-        self.assertIn("pcall(utils.readdir, path)", FEATURES)
-        self.assertNotIn("utils.readdir, path, 'files'", FEATURES)
+        self.assertIn("pcall(utils.readdir, path, 'dirs')", FEATURES)
+        self.assertIn("pcall(utils.readdir, path, 'files')", FEATURES)
         for extension in ("mp4", "mkv", "webm", "mov", "m4v", "mp3", "flac", "ogg"):
             self.assertRegex(FEATURES, rf"\b{extension}\s*=\s*true")
+
+    def test_library_rejects_special_files_and_pages_cached_directory_entries(self):
+        self.assertIn("if info.is_file then return 'file' end", FEATURES)
+        self.assertIn("local library_cache = {}", FEATURES)
+        self.assertIn("mp.get_time() - cached.time < 5", FEATURES)
+        self.assertIn("library_page_size = 60", FEATURES)
+        self.assertIn("value = 'library-page:next'", FEATURES)
+        self.assertIn("value = 'library-page:prev'", FEATURES)
+        self.assertIn("value = 'library-refresh'", FEATURES)
+        self.assertIn("search_style = path ~= '' and 'palette' or nil", FEATURES)
 
     def test_library_mutations_are_reachable(self):
         for action in ("add-current-root", "favorite-current", "favorite-toggle:",
